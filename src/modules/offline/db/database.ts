@@ -1,6 +1,7 @@
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
-import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from "expo-sqlite";
+import { File } from "expo-file-system";
+import { defaultDatabaseDirectory, openDatabaseAsync, type SQLiteDatabase } from "expo-sqlite";
 import { drizzle, type ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { migrate } from "drizzle-orm/expo-sqlite/migrator";
 
@@ -45,17 +46,46 @@ async function open(key: string): Promise<{ raw: SQLiteDatabase; db: OfflineData
   }
 }
 
+/**
+ * Moves a database that cannot be opened out of the way, never deleting it:
+ * besides the server's copy it holds the queue of writes not yet sent, which
+ * exist nowhere else. True when the name is free for a new one.
+ */
+function setAsideUnreadable(): boolean {
+  try {
+    const directory = String(defaultDatabaseDirectory);
+    const base = directory.startsWith("file://") ? directory : `file://${directory}`;
+    const stamp = Date.now();
+    for (const suffix of ["", "-wal", "-shm"]) {
+      const file = new File(base, `${DATABASE_NAME}${suffix}`);
+      if (file.exists) file.move(new File(base, `qarzdaftar.unreadable-${stamp}.db${suffix}`));
+    }
+    return true;
+  } catch (error) {
+    if (__DEV__) console.warn("Offline database could not be set aside", error);
+    return false;
+  }
+}
+
 async function openOrRecreate(): Promise<OfflineDatabase | null> {
   try {
     const key = await getDatabaseKey();
     try {
       return (await open(key)).db;
-    } catch (error) {
-      // Damaged, or written with a key this install no longer has. It only
-      // holds a copy of what the server has, so it is started again.
-      if (__DEV__) console.warn("Offline database could not be opened; recreating it", error);
-      await deleteDatabaseAsync(DATABASE_NAME).catch(() => undefined);
-      return (await open(key)).db;
+    } catch (firstError) {
+      // Often only busy for a moment (the app was just restarted): once more.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      try {
+        return (await open(key)).db;
+      } catch (error) {
+        // Damaged, or written with a key this install no longer has. Kept
+        // aside (with any unsent writes in it) and a new one started; if it
+        // cannot even be moved, nothing is deleted and the app goes on
+        // without its offline copy (writes then say they were not saved).
+        if (__DEV__) console.warn("Offline database could not be opened", firstError, error);
+        if (!setAsideUnreadable()) return null;
+        return (await open(key)).db;
+      }
     }
   } catch (error) {
     // Without it the app still works, just without its offline copy.

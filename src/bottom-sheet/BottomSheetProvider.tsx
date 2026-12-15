@@ -26,6 +26,7 @@ import { useTheme } from "../hooks/useTheme";
 import { BottomSheetContext, BottomSheetOpenContext } from "./context";
 import { registerBackHandler } from "./backHandlerRegistry";
 import { sheetRegistry } from "./registry";
+import { AndroidSheetKeyboardBridge } from "./AndroidSheetKeyboardBridge";
 import { useBottomSheetBackHandler } from "./useBottomSheetBackHandler";
 import {
   ActiveSheetEntry,
@@ -61,7 +62,9 @@ export function BottomSheetProvider({ children }: { children: ReactNode }) {
   const [activeEntry, setActiveEntry] = useState<ActiveSheetEntry | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [dismissLocked, setLocked] = useState(false);
-  const { isVisible: isKeyboardVisible } = useKeyboardState();
+  // Only whether it is up: the whole state changes on every keyboard frame,
+  // and re-rendered the provider and the open sheet with it.
+  const isKeyboardVisible = useKeyboardState((state) => state.isVisible);
   const dismissLockedRef = useRef(false);
   const setDismissLocked = useCallback((locked: boolean) => {
     dismissLockedRef.current = locked;
@@ -195,7 +198,11 @@ export function BottomSheetProvider({ children }: { children: ReactNode }) {
     setIsOpen(index >= 0);
   }, []);
 
-  const handleDismiss = useCallback(() => {
+  const handleDismiss = useCallback((entryId: string) => {
+    // A sheet can report being dismissed again as it is taken off the screen.
+    // By then the next one may be open, and that report must not close it.
+    if (activeEntryRef.current?.id !== entryId) return;
+    activeEntryRef.current = null;
     void KeyboardController.dismiss();
     setIsOpen(false);
     setActiveEntry(null);
@@ -269,11 +276,14 @@ export function BottomSheetProvider({ children }: { children: ReactNode }) {
               enableBlurKeyboardOnGesture
               topInset={insets.top}
               onChange={handleChange}
-              onDismiss={handleDismiss}
+              onDismiss={() => handleDismiss(activeEntry.id)}
               backdropComponent={renderBackdrop}
               backgroundStyle={{ backgroundColor: theme.surface }}
               handleIndicatorStyle={{ backgroundColor: theme.textMuted }}
             >
+              {activeDefinition.keyboardHandling === "self" ? null : (
+                <AndroidSheetKeyboardBridge />
+              )}
               <ConfirmDialogProvider>
                 <BottomSheetContext.Provider value={contextValue}>
                   {activeDefinition.enableDynamicSizing ? (

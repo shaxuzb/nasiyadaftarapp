@@ -16,7 +16,6 @@ import { PrimaryButton } from "../../components/PrimaryButton";
 import { useTheme } from "../../hooks/useTheme";
 import { useTranslation } from "../../i18n";
 import type { AppTheme } from "../../types";
-import { AndroidSheetKeyboardBridge } from "../AndroidSheetKeyboardBridge";
 import type { SheetRenderProps } from "../types";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -100,7 +99,6 @@ export function OrganizationProfileSheet({
       showsVerticalScrollIndicator={false}
       bounces={false}
     >
-      <AndroidSheetKeyboardBridge />
       <View style={styles.header}>
         <View style={styles.headerIcon}>
           <Ionicons name="business-outline" size={22} color={theme.primary} />

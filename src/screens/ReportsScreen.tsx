@@ -32,6 +32,10 @@ import { exportClientsReport } from "../modules/reports/services/reportsService"
 import { useMoney } from "../modules/currency/hooks/useMoney";
 import { requireServer } from "../modules/offline/state/connectionNotice";
 
+import { useBottomSheet } from "../bottom-sheet";
+import { AiActionCard } from "../modules/ai-assistant/backend/AiActionCard";
+import { useAiAvailability } from "../modules/ai-assistant/backend/useAiAvailability";
+
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type DebtorLimit = 10 | 30 | 50;
 const LIMIT_OPTIONS: readonly DebtorLimit[] = [10, 30, 50] as const;
@@ -145,6 +149,10 @@ export function ReportsScreen() {
   const openDebtor = React.useCallback((customerId: number) => {
     navigation.navigate("CustomerDetail", { customerId });
   }, [navigation]);
+
+  const { shopAnalysis } = useAiAvailability();
+  const { openSheet } = useBottomSheet();
+  const openAnalysis = React.useCallback(() => openSheet("debtAnalysis", { target: { kind: "shop" } }), [openSheet]);
 
   const handleRefresh = React.useCallback(async () => {
     if (isPullRefreshing) return;
@@ -268,6 +276,10 @@ export function ReportsScreen() {
                   </Text>
                 ) : null}
               </View>
+
+              {shopAnalysis && !phoneOnly ? (
+                <AiActionCard title={t("ai.analysis.shopOpen")} hint={t("ai.analysis.shopHint")} onPress={openAnalysis} />
+              ) : null}
 
               {/* Server down: the total alone; the debtors come back with it. */}
               {phoneOnly ? null : (

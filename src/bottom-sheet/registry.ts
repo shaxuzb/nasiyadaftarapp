@@ -16,8 +16,35 @@ import { LegalSheet } from "./sheets/LegalSheet";
 import { DatePickerSheet } from "./sheets/DatePickerSheet";
 import { BlacklistOrganizationsSheet } from "./sheets/BlacklistOrganizationsSheet";
 import { OrganizationCurrencySheet } from "./sheets/OrganizationCurrencySheet";
+import { AiAssistantSheet } from "../modules/ai-assistant/components/AiAssistantSheet";
+import { UnsentRecordsSheet } from "../modules/offline/components/UnsentRecordsSheet";
+import { CustomerInsightSheet } from "../modules/clients/components/CustomerInsightSheet";
+import { VoiceEntrySheet } from "../modules/ai-assistant/components/VoiceEntrySheet";
+import { DebtAnalysisSheet } from "../modules/ai-assistant/backend/DebtAnalysisSheet";
 
 export const sheetRegistry: SheetRegistry = {
+  customerInsight: {
+    component: CustomerInsightSheet,
+    // Nearly the whole screen: the full summary scrolls inside it.
+    snapPoints: ["92%"],
+    enablePanDownToClose: true,
+  },
+  voiceEntry: {
+    component: VoiceEntrySheet,
+    // As tall as the step it is on: listening, picking a customer, searching.
+    enableDynamicSizing: true,
+    enablePanDownToClose: true,
+  },
+  debtAnalysis: {
+    component: DebtAnalysisSheet,
+    snapPoints: ["92%"],
+    enablePanDownToClose: true,
+  },
+  unsentRecords: {
+    component: UnsentRecordsSheet,
+    snapPoints: ["75%"],
+    enablePanDownToClose: true,
+  },
   transaction: {
     component: TransactionSheet,
     provider: TransactionSheetProvider,
@@ -95,6 +122,13 @@ export const sheetRegistry: SheetRegistry = {
   organizationCurrency: {
     component: OrganizationCurrencySheet,
     enableDynamicSizing: true,
+    enablePanDownToClose: true,
+  },
+  aiAssistant: {
+    component: AiAssistantSheet,
+    // A chat: a fixed height the messages scroll in, not as tall as they are.
+    snapPoints: ["88%"],
+    keyboardHandling: "self",
     enablePanDownToClose: true,
   },
 };

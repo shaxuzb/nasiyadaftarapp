@@ -52,8 +52,14 @@ function mount(platform = "android") {
         (...args) =>
           worklet(...args),
       useSharedValue: shared,
+      // Like Reanimated: the reaction also gets what it saw the last time.
       useAnimatedReaction: (prepare, react) => {
-        reaction = () => react(prepare(), null);
+        let previous = null;
+        reaction = () => {
+          const next = prepare();
+          react(next, previous);
+          previous = { native: next.native, keyboard: { ...next.keyboard } };
+        };
       },
     },
     "react-native-keyboard-controller": {
@@ -158,6 +164,35 @@ assert.equal(
   302,
   "Native show arriving before focus must be replayed",
 );
+// The keyboard's event was lost (sheet opened over an open keyboard, or came
+// back to with its input still focused): the native height must still lift it.
+for (const status of [0, 2]) {
+  const lost = mount();
+  lost.state.value = { status, height: 0, target: 492, heightWithinContainer: 0 };
+  lost.event("onStart", 302);
+  assert.equal(lost.state.value.status, 1, "A lost keyboard event must be supplied");
+  assert.equal(lost.state.value.height, 302);
+}
+const hiddenStaysHidden = mount();
+hiddenStaysHidden.state.value = { status: 2, height: 302, target: 492, heightWithinContainer: 0 };
+hiddenStaysHidden.event("onStart", 0);
+assert.equal(hiddenStaysHidden.state.value.status, 2, "A hidden keyboard must stay hidden");
+
+// The sheet's own "hidden" can arrive before the native one: it must stand.
+const hideRace = mount();
+hideRace.event("onEnd", 302);
+hideRace.state.value = { ...hideRace.state.value, status: 2 };
+hideRace.flush();
+assert.equal(hideRace.state.value.status, 2, "A JS 'hidden' racing the native one must not be undone");
+hideRace.event("onStart", 0);
+assert.equal(hideRace.state.value.status, 2);
+
+// The sheet's "hidden" was lost: the native one brings it down.
+const lostHide = mount();
+lostHide.event("onEnd", 302);
+lostHide.event("onStart", 0);
+assert.equal(lostHide.state.value.status, 2, "A lost keyboard 'hidden' must be supplied");
+
 const ios = mount("ios");
 ios.event("onEnd", 302);
 assert.equal(ios.state.value.height, 0, "iOS behavior must remain unchanged");

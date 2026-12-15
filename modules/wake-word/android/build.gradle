@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.rbsx.wakeword'
+version = '1.0.0'
+
+android {
+  namespace "com.rbsx.wakeword"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+    consumerProguardFiles 'proguard-rules.pro'
+  }
+}
+
+dependencies {
+  // Offline speech recognition; the Uzbek model is downloaded on first use.
+  implementation 'net.java.dev.jna:jna:5.13.0@aar'
+  implementation 'com.alphacephei:vosk-android:0.3.75@aar'
+}

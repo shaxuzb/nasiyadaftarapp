@@ -30,6 +30,11 @@ import type { Transaction } from "../modules/transactions/types";
 import { formatDateOnly } from "../i18n/calendarLabels";
 import { todayDateOnly } from "../utils/dateOnly";
 import { findNextDue, unpaidDebts } from "../modules/transactions/utils/dueDate";
+import { computeCustomerInsight } from "../modules/clients/utils/customerInsight";
+import { isCustomerBlacklisted } from "../modules/clients/utils/blacklist";
+import { CustomerInsightRow } from "../modules/clients/components/CustomerInsightRow";
+import { AiActionCard } from "../modules/ai-assistant/backend/AiActionCard";
+import { useAiAvailability } from "../modules/ai-assistant/backend/useAiAvailability";
 import { useOrganizationRole } from "../modules/organization/hooks/useOrganizationRole";
 import { useOrganizationAccess } from "../modules/organization/hooks/useOrganizationAccess";
 import { ReadOnlyBanner } from "../modules/organization/components/ReadOnlyBanner";
@@ -272,6 +277,18 @@ export function CustomerDetailScreen() {
   const nextDue = useMemo(
     () => ((balance ?? 0) > 0 ? findNextDue(txs, todayDateOnly()) : null),
     [balance, txs],
+  );
+  // How reliable the customer is, from the same history (worked out on the
+  // phone, so it shows offline too).
+  const customerBlacklisted = customer ? isCustomerBlacklisted(customer) : false;
+  // The backend's analysis where it is on; the phone's own summary otherwise.
+  const { clientAnalysis } = useAiAvailability();
+  const insight = useMemo(
+    () =>
+      history.data
+        ? computeCustomerInsight(txs, todayDateOnly(), customerBlacklisted)
+        : null,
+    [customerBlacklisted, history.data, txs],
   );
   const renderTransaction = useCallback(
     ({ item }: { item: Transaction }) => (
@@ -585,6 +602,30 @@ export function CustomerDetailScreen() {
                 </View>
               ))}
             </View>
+            {clientAnalysis && resolvedId > 0 ? (
+              <AiActionCard
+                title={t("ai.analysis.title")}
+                hint={t("ai.analysis.clientHint")}
+                style={styles.insight}
+                onPress={() =>
+                  openSheet("debtAnalysis", {
+                    target: { kind: "client", id: resolvedId, name: displayName },
+                  })
+                }
+              />
+            ) : insight ? (
+              <CustomerInsightRow
+                insight={insight}
+                style={styles.insight}
+                onPress={() =>
+                  openSheet("customerInsight", {
+                    insight,
+                    customerName: displayName,
+                    balance,
+                  })
+                }
+              />
+            ) : null}
             {nextDue ? <NextDueCard due={nextDue} theme={theme} styles={styles} /> : null}
             {detail.isError && (
               <Pressable
@@ -1033,6 +1074,7 @@ const createStyles = (theme: AppTheme) =>
       borderColor: theme.tabBarBorder,
     },
     stat: { flex: 1, minWidth: 0, gap: 6, paddingHorizontal: 8 },
+    insight: { marginTop: 10 },
     statBorder: {
       borderLeftWidth: StyleSheet.hairlineWidth,
       borderLeftColor: theme.tabBarBorder,

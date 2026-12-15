@@ -12,7 +12,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AndroidSheetKeyboardBridge } from "../../../bottom-sheet/AndroidSheetKeyboardBridge";
 import type { SheetRenderProps } from "../../../bottom-sheet/types";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { useAuth } from "../../../context/AuthContext";
@@ -418,7 +417,6 @@ export function StaffSheet({
       showsVerticalScrollIndicator={false}
       bounces={false}
     >
-      <AndroidSheetKeyboardBridge />
       {header}
       {body}
     </BottomSheetScrollView>

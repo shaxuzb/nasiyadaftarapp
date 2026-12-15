@@ -22,7 +22,10 @@ const database = read("src/modules/offline/db/database.ts");
 assert.match(database, /await raw\.execAsync\(`PRAGMA key = "x'\$\{key\}'"`\);/, "The key is set before anything else");
 assert.match(database, /SecureStore\.setItemAsync\(KEY_STORAGE_KEY, key, \{\s*keychainAccessible: SecureStore\.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,/);
 assert.match(database, /Crypto\.getRandomBytes\(32\)/, "A random 256-bit key per install");
-assert.match(database, /await deleteDatabaseAsync\(DATABASE_NAME\)/, "A file it cannot open is started again");
+// It also holds the writes not yet sent: never deleted, only set aside.
+assert.doesNotMatch(database, /deleteDatabaseAsync/, "The database (and its unsent writes) is never deleted");
+assert.match(database, /if \(!setAsideUnreadable\(\)\) return null;\s*return \(await open\(key\)\)\.db;/, "A file it cannot open is set aside, then a new one started");
+assert.match(database, /file\.move\(new File\(base, `qarzdaftar\.unreadable-/, "Set aside under a new name, with its -wal and -shm");
 assert.match(database, /return null;\s*\}\s*\}/, "Unavailable: the app works without it");
 assert.match(database, /await migrate\(db, migrations\);/);
 

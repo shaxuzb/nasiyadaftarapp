@@ -186,7 +186,10 @@ function ClientSmsContent({
     [debouncedSearch],
   );
   const recipients = useSmsRecipients(queryFilters);
-  const sendOne = useSendDebtSms();
+  // Only the stable mutateAsync: the mutation object is new on every render,
+  // and in the deps below it made every recipient row repaint on each
+  // keystroke of the search.
+  const { mutateAsync: sendOneAsync } = useSendDebtSms();
   const sendBulk = useSendBulkDebtSms();
   const rows = recipients.data?.results ?? [];
   const count = recipients.data?.count ?? 0;
@@ -226,7 +229,7 @@ function ClientSmsContent({
           cancelText: t("common.cancel"),
         });
         if (!accepted || preview.eligible === 0) return;
-        const result = await sendOne.mutateAsync(recipient.id);
+        const result = await sendOneAsync(recipient.id);
         showToast(result.status.toLowerCase() === "queued" ? t("sms.queuedSingle") : result.status.toLowerCase() === "failed" ? (result.errorMessage || t("sms.sendError")) : t("sms.sendAccepted"), result.status.toLowerCase() === "queued" ? "info" : result.status.toLowerCase() === "failed" ? "error" : "success");
       } catch (error) {
         // A client who already had today's SMS comes back as a 400 whose detail
@@ -239,7 +242,7 @@ function ClientSmsContent({
     },
     [
       confirm,
-      sendOne,
+      sendOneAsync,
       showToast,
       t,
     ],
@@ -355,7 +358,6 @@ function ClientSmsContent({
       openUpgradeModal,
       selected,
       sendingTarget,
-      smsLimitReached,
       toggle,
     ],
   );

@@ -42,8 +42,15 @@ assert.match(engine, /running \?\?= sync\(context\)/, "One round at a time");
 // The queue belongs to its user and survives signing out.
 assert.doesNotMatch(saved.slice(saved.indexOf("export async function clearSavedData")), /tx\.delete\(outbox\)/, "Signing out must not delete the queue");
 assert.match(outbox, /eq\(outbox\.userId, userId\), eq\(outbox\.status, "pending"\)/, "Only the signed-in user's writes are sent");
-assert.match(outbox, /const answered = \[\.\.\.plan\.done, \.\.\.plan\.rejected\.map\(\(item\) => item\.opId\)\];/, "Every answered write leaves the queue; a refused one quietly");
-assert.doesNotMatch(read("src/bottom-sheet/registry.ts"), /pendingSync/, "No list of writes waiting: the offline label is enough");
+// Nothing written leaves the phone unseen: kept writes leave the queue, a
+// refused one stays (marked, with the reason) until the user lets it go.
+assert.match(outbox, /tx\.delete\(outbox\)\.where\(inArray\(outbox\.opId, plan\.done\)\)/, "Only writes the server kept leave the queue");
+assert.match(outbox, /\.set\(\{ status: "rejected", errorCode: item\.code/, "A refused write is kept, marked with its reason");
+assert.doesNotMatch(outbox.slice(outbox.indexOf("export async function loadOutbox"), outbox.indexOf("export function localIsoNow")), /delete\(outbox\)/, "Reading the queue never deletes from it");
+assert.match(outbox, /export async function dismissRejectedOperation[\s\S]*?eq\(outbox\.status, "rejected"\)/, "Only a refused write can be let go, never a waiting one");
+assert.match(read("src/bottom-sheet/registry.ts"), /unsentRecords: \{\s*component: UnsentRecordsSheet/, "The writes the phone holds can be seen");
+assert.match(read("src/screens/CustomersScreen.tsx"), /<UnsentRecordsBanner \/>/, "Unsent and refused writes are shown on the main screen");
+assert.match(controller, /const stalled = outcome\.kind === "done" && !outcome\.pushed && hadPending && hasPending\(\);/, "Writes the server left unanswered go again later, not in a tight loop");
 assert.doesNotMatch(read("src/modules/offline/components/SavedDataNotice.tsx"), /useOutbox|openSheet/, "The label shows no count");
 assert.match(controller, /void loadOutbox\(userId\);/, "The queue is read again for each user");
 assert.match(settings, /withUnsentWarning\(t\("profile\.logoutMessage"\), t\)/, "Signing out warns about unsent writes");

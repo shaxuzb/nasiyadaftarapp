@@ -34,9 +34,9 @@ assert.match(
   "Organization profile sheet content must be rendered inside BottomSheetScrollView",
 );
 assert.match(
-  sheet,
-  /AndroidSheetKeyboardBridge/,
-  "Organization profile sheet must bridge Android's first keyboard measurement",
+  fs.readFileSync("src/bottom-sheet/BottomSheetProvider.tsx", "utf8"),
+  /<AndroidSheetKeyboardBridge \/>/,
+  "Registered sheets (organization profile included) must get the Android keyboard bridge from the provider",
 );
 assert.match(
   keyboardBridge,

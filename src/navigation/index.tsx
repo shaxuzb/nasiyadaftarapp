@@ -69,6 +69,8 @@ import {
 import { shouldMountMainNavigator } from "./appNavigatorState";
 import { guardServerRoutes } from "./serverRouteGuard";
 import { useRegionalProductCapabilities } from "../hooks/useRegionalProductCapabilities";
+import { AiAssistantFab } from "../modules/ai-assistant/components/AiAssistantFab";
+import { LiveAssistantHost } from "../modules/ai-assistant/live/LiveAssistantHost";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -244,7 +246,13 @@ const MemoTabNavigator = React.memo(TabNavigator);
 // as the tabs already do. One object, so the options are not new each render.
 const MAIN_STACK_OPTIONS = { headerShown: false, freezeOnBlur: true } as const;
 
-function MainNavigator({ initialTab }: { initialTab?: TabRouteName }) {
+// Memo: its parent re-renders on push, lock and sign-in state it does not
+// use, and every such render handed the tabs a new screen function.
+const MainNavigator = React.memo(function MainNavigator({
+  initialTab,
+}: {
+  initialTab?: TabRouteName;
+}) {
   const regionalCapabilities = useRegionalProductCapabilities();
   // The shop's settings, staff, history and plans are the owner's: for staff
   // these screens do not exist, so no link or push can open them either.
@@ -302,7 +310,7 @@ function MainNavigator({ initialTab }: { initialTab?: TabRouteName }) {
       <Stack.Screen name="VideoLessons" component={VideoLessonsScreen} />
     </Stack.Navigator>
   );
-}
+});
 
 function AuthNavigator() {
   return (
@@ -504,6 +512,10 @@ export function AppNavigator() {
           <MainNavigator
             initialTab={organizationSelectionReturnTab ?? undefined}
           />
+          {/* The AI assistant, over every screen of the shop. */}
+          {showPinGate ? null : <AiAssistantFab />}
+          {/* A live talk keeps going from screen to screen; the lock ends it. */}
+          {showPinGate ? null : <LiveAssistantHost />}
           {showPinGate ? (
             <View
               pointerEvents="auto"

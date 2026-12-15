@@ -79,6 +79,7 @@ function createHarness({
     "@expo/vector-icons": {},
     "@gorhom/bottom-sheet": {},
     "../AndroidSheetKeyboardBridge": {}, // UI behavior has its own keyboard regression test.
+    "../../modules/ai-assistant/components/TransactionVoiceAssist": {}, // Fills the fields; never saves.
     "react-native-keyboard-controller": {
       KeyboardController: { dismiss: () => Promise.resolve() },
     },
@@ -152,6 +153,8 @@ function createHarness({
     "../../modules/clients/utils/blacklist": {
       isCustomerBlacklisted: (customer) => customer.isBlacklisted === true,
     },
+    // Shows what is known about the customer; never writes anything.
+    "../../modules/clients/components/CustomerAiButton": {},
   };
   const exports = {};
   vm.runInNewContext(code, {

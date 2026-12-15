@@ -31,7 +31,6 @@ import { KeyboardController, KeyboardEvents } from "react-native-keyboard-contro
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { SheetRenderProps } from "../types";
-import { AndroidSheetKeyboardBridge } from "../AndroidSheetKeyboardBridge";
 import { useToast } from "../../context/ToastContext";
 import { useApp } from "../../context/AppContext";
 import { useAuth } from "../../context/AuthContext";
@@ -52,8 +51,11 @@ import { invalidateClientDomain } from "../../core/query/clientInvalidation";
 import { getOrganizationQueryScope } from "../../core/query/organizationScope";
 import { BlacklistBadge } from "../../modules/clients/components/BlacklistBadge";
 import { isCustomerBlacklisted } from "../../modules/clients/utils/blacklist";
+import { CustomerAiButton } from "../../modules/clients/components/CustomerAiButton";
 import { noteSuccessfulTransaction } from "../../modules/app-review/services/reviewPrompt";
 import { DueDateToggle } from "../../modules/transactions/components/DueDateField";
+import { TransactionVoiceAssist } from "../../modules/ai-assistant/components/TransactionVoiceAssist";
+import type { VoiceProposal } from "../../modules/ai-assistant/backend/aiContract";
 import type { DateOnly } from "../../utils/dateOnly";
 import { useTheme } from "../../hooks/useTheme";
 import { AppTheme, TransactionType } from "../../types";
@@ -370,6 +372,7 @@ function useTransactionController({
     saving,
     previewType,
     setPreviewType,
+    parsedAmount,
     validAmount,
     currentBalance,
     nextBalance,
@@ -536,7 +539,7 @@ function TransactionFooter(footerProps: BottomSheetFooterProps) {
   );
 }
 
-export function TransactionSheet(_: SheetRenderProps<"transaction">) {
+export function TransactionSheet({ openSheet }: SheetRenderProps<"transaction">) {
   const theme = useTheme();
   const { t } = useTranslation();
   // The organization's currency: its sign, and whether cents can be typed.
@@ -568,6 +571,39 @@ export function TransactionSheet(_: SheetRenderProps<"transaction">) {
   const handleAmountFocus = React.useCallback(() => setFocused("amount"), []);
   const handleNoteFocus = React.useCallback(() => setFocused("note"), []);
   const handleFieldBlur = React.useCallback(() => setFocused(null), []);
+  // The amount field keeps its own text; filling it from outside (the AI
+  // assistant, or speaking here) remounts it with the new value.
+  const { prefill } = tx.props;
+  const [amountSeed, setAmountSeed] = useState(() => ({
+    key: 0,
+    value: prefill?.amount ? formatAmountInput(String(prefill.amount), money.allowsFraction) : "",
+  }));
+  // Spoken, but without an amount: the one field left to fill is pointed at.
+  const [spoken, setSpoken] = useState(prefill?.voice !== undefined);
+  const amountMissing = spoken && !tx.validAmount;
+  const { setAmount, setNote, setDueDate, setPreviewType } = tx;
+  React.useEffect(() => {
+    if (!prefill) return;
+    if (prefill.amount) setAmount(formatAmountInput(String(prefill.amount), money.allowsFraction));
+    setNote(prefill.note);
+    setDueDate((prefill.dueDate as DateOnly | null) ?? null);
+    // Once, as the sheet opens: later edits are the user's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const fillFromVoice = React.useCallback(
+    (heard: VoiceProposal) => {
+      setSpoken(true);
+      if (heard.amount) {
+        const value = formatAmountInput(String(heard.amount), money.allowsFraction);
+        setAmountSeed((current) => ({ key: current.key + 1, value }));
+        setAmount(value);
+      }
+      if (heard.note) setNote(heard.note);
+      if (heard.dueDate) setDueDate(heard.dueDate as DateOnly);
+      if (heard.type) setPreviewType(heard.type);
+    },
+    [money.allowsFraction, setAmount, setDueDate, setNote, setPreviewType],
+  );
   return (
     <BottomSheetScrollView
       ref={keepVisible.scrollRef}
@@ -583,7 +619,6 @@ export function TransactionSheet(_: SheetRenderProps<"transaction">) {
       showsVerticalScrollIndicator={false}
       bounces={false}
     >
-      <AndroidSheetKeyboardBridge />
       <View style={styles.header}>
         <Text style={styles.title}>{t("transactions.operation")}</Text>
         <Pressable
@@ -623,33 +658,67 @@ export function TransactionSheet(_: SheetRenderProps<"transaction">) {
             {money.formatBalance(tx.currentBalance)}
           </Text>
         </View>
-        {tx.props.onOpenProfile && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("transactions.customerProfile")}
-            disabled={!!tx.saving}
-            onPress={() => tx.closeSheet(tx.props.onOpenProfile)}
-            style={styles.profile}
-          >
-            <Ionicons name="person-outline" size={19} color={theme.primary} />
-            <Text style={styles.profileText}>{t("transactions.profile")}</Text>
-            <Ionicons name="chevron-forward" size={16} color={theme.primary} />
-          </Pressable>
-        )}
+          <View style={styles.side}>
+            {tx.props.onChangeCustomer ? (
+              <Pressable
+                accessibilityRole="button"
+                disabled={!!tx.saving}
+                onPress={() => tx.closeSheet(tx.props.onChangeCustomer)}
+                style={styles.profile}
+              >
+                <Ionicons name="swap-horizontal" size={18} color={theme.primary} />
+                <Text style={styles.profileText}>{t("ai.voice.change")}</Text>
+              </Pressable>
+            ) : null}
+            {tx.props.onOpenProfile && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("transactions.customerProfile")}
+                disabled={!!tx.saving}
+                onPress={() => tx.closeSheet(tx.props.onOpenProfile)}
+                style={styles.profile}
+              >
+                <Ionicons name="person-outline" size={19} color={theme.primary} />
+                <Text style={styles.profileText}>{t("transactions.profile")}</Text>
+                <Ionicons name="chevron-forward" size={16} color={theme.primary} />
+              </Pressable>
+            )}
+            <CustomerAiButton
+              customerId={tx.props.customerId}
+              customerName={tx.name}
+              balance={tx.currentBalance}
+              blacklisted={tx.blacklisted}
+              disabled={!!tx.saving}
+              style={styles.insightButton}
+            />
+          </View>
         {tx.blacklisted ? (
           <BlacklistBadge style={styles.blacklistCorner} />
         ) : null}
       </View>
+      <TransactionVoiceAssist
+        customerId={tx.props.customerId}
+        customerName={tx.name}
+        amount={tx.parsedAmount}
+        initial={prefill?.voice}
+        disabled={!!tx.saving}
+        onFill={fillFromVoice}
+        closeSheet={tx.closeSheet}
+        openSheet={openSheet}
+      />
       <Pressable
         onPress={() => amountRef.current?.focus()}
         onLayout={keepVisible.onAmountLayout}
-        style={[styles.amountField, focused === "amount" && styles.focused]}
+        style={[styles.amountField, amountMissing && styles.missing, focused === "amount" && styles.focused]}
       >
         <View style={styles.amountCopy}>
-          <Text style={styles.label}>{t("transactions.amount")}</Text>
+          <Text style={[styles.label, amountMissing && styles.missingLabel]}>
+            {t(amountMissing ? "ai.voice.fillAmount" : "transactions.amount")}
+          </Text>
           <TransactionAmountInput
+            key={amountSeed.key}
             inputRef={amountRef}
-            initialValue=""
+            initialValue={amountSeed.value}
             onValueChange={tx.setAmount}
             allowFraction={money.allowsFraction}
             editable={!tx.saving}
@@ -752,6 +821,9 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.surface,
     },
     profileText: { fontSize: 12, fontWeight: "700", color: theme.primary },
+    // Profile and the AI summary, one under the other: the card stays one block.
+    side: { gap: 6, alignItems: "stretch" },
+    insightButton: { alignSelf: "stretch", justifyContent: "center" },
     amountField: {
       minHeight: 64,
       flexDirection: "row",
@@ -803,6 +875,8 @@ const createStyles = (theme: AppTheme) =>
       fontSize: 15,
       padding: 0,
     },
+    missing: { borderWidth: 2, borderColor: theme.warningColor },
+    missingLabel: { color: theme.text, fontWeight: "700" },
     focused: { borderColor: theme.primary },
     preview: {
       flexDirection: "row",

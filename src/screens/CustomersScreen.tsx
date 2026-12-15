@@ -88,6 +88,7 @@ import { RenewalReminderBanner } from "../modules/subscription/components/Renewa
 import { useUnreadPushNotificationCount } from "../modules/push/hooks/usePushQueries";
 import { useContactPicker } from "../modules/clients/hooks/useContactPicker";
 import { SavedDataNotice } from "../modules/offline/components/SavedDataNotice";
+import { UnsentRecordsBanner } from "../modules/offline/components/UnsentRecordsBanner";
 import { requireInternet } from "../modules/offline/state/connectionNotice";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -561,6 +562,8 @@ export function CustomersScreen() {
           </View>
         </View>
 
+        {/* Writes the phone still holds: never out of sight until the server has them. */}
+        <UnsentRecordsBanner />
         <ReadOnlyBanner />
         <RenewalReminderBanner />
         <PendingPaymentBanner />

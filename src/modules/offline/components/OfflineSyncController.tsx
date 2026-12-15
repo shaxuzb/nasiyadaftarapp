@@ -79,6 +79,7 @@ export function OfflineSyncController() {
       running.current = true;
       clearRetry();
       setSyncing(true);
+      const hadPending = hasPending();
       let outcome;
       try {
         outcome = await runSync({
@@ -94,8 +95,12 @@ export function OfflineSyncController() {
 
       const sameAccount =
         latest.current.userId === forUser && latest.current.organizationId === forOrganization;
+      // The server answered, but left writes it had waiting unanswered: it
+      // is in trouble, so they go again later, less and less often, not in a
+      // tight loop.
+      const stalled = outcome.kind === "done" && !outcome.pushed && hadPending && hasPending();
       if (outcome.kind === "done") {
-        failures.current = 0;
+        if (!stalled) failures.current = 0;
         if (request.pull) lastPullAt.current = Date.now();
         if (sameAccount && (outcome.pushed || request.refresh)) {
           // What was sent now comes from the server: lists, histories and an
@@ -109,7 +114,8 @@ export function OfflineSyncController() {
           // The rest of what is on view (the inbox, SMS, the plan) as well.
           void queryClient.refetchQueries({ type: "active" }).catch(() => undefined);
         }
-      } else if (outcome.kind === "failed" && hasPending()) {
+      }
+      if ((outcome.kind === "failed" || stalled) && hasPending()) {
         // The server answered with an error: again later, while something waits.
         const delay = retryDelayMs(failures.current);
         failures.current += 1;
@@ -123,7 +129,7 @@ export function OfflineSyncController() {
       if (outcome.kind !== "done" && outcome.kind !== "failed") return;
       if (queued) void run(queued);
       // Written while this round ran: sent shortly, in the next one.
-      else if (outcome.kind === "done" && hasPending() && !isServerDown()) {
+      else if (outcome.kind === "done" && !stalled && hasPending() && !isServerDown()) {
         retryTimer.current = setTimeout(() => void run({ pull: false, refresh: false }), SEND_AFTER_MS);
       }
     },
