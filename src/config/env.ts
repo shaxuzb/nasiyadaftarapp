@@ -1,11 +1,10 @@
 import { isValidPublicApiBaseUrl, resolveApiBaseUrl } from "./apiBaseUrl";
 
 const configuredApiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
-// process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
 
-// Despite the host name, nasiya-test-api.crmuz.uz IS the production backend;
-// there is no separate staging deployment today. The two constants stay split
-// so that introducing one later only means changing the development value.
+// nasiya-api.crmuz.uz is production, nasiya-test-api.crmuz.uz the test server.
+// To work against the test server, set EXPO_PUBLIC_API_BASE_URL in .env; never
+// write an address into the line above, or a release would ship with it.
 // Both are also pinned per build profile in eas.json, so a release never
 // depends on a .env file reaching the build machine.
 const DEFAULT_DEVELOPMENT_API_BASE_URL = "https://nasiya-api.crmuz.uz/api";

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Qarz Daftar",
     "slug": "NasiyaDaftari",
-    "version": "1.1.10",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon-newyear.png",
     "userInterfaceStyle": "automatic",
@@ -26,10 +26,10 @@
         "NSContactsUsageDescription": "Mijozni kontaktlardan tez qo'shish uchun kontaktlarga ruxsat bering.",
         "NSFaceIDUsageDescription": "Qarz Daftar hisobingizni himoyalash uchun Face ID’dan foydalanadi."
       },
-      "buildNumber": "22"
+      "buildNumber": "23"
     },
     "android": {
-      "versionCode": 22,
+      "versionCode": 23,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-newyear.png",
         "backgroundColor": "#092A59"
