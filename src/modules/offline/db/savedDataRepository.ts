@@ -1,8 +1,9 @@
-import { and, eq, inArray, like } from "drizzle-orm";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
 
 import type { Customer } from "../../clients/types";
 import type { Transaction } from "../../transactions/types";
-import type { ChangesPage, SyncedClient, SyncedTransaction } from "../sync/syncTypes";
+import { customerFromSync, transactionFromSync } from "../sync/changesOnScreen";
+import type { ChangesPage } from "../sync/syncTypes";
 import {
   customerSearchText,
   fingerprint,
@@ -19,7 +20,11 @@ import { clientAliases, clients, snapshots, transactions } from "./schema";
  */
 
 const CLIENTS_LIST_KEY = "clients:list";
-const SYNC_CURSOR_KEY = "sync:cursor";
+const SYNC_CURSOR_KEY = "sync:cursor:timed";
+// Kept by earlier versions, whose copy has debts without their time. Its data
+// still shows offline; the new key makes the next sync read everything once.
+const OLD_SYNC_CURSOR_KEY = "sync:cursor";
+const SYNC_MARKS = [SYNC_CURSOR_KEY, OLD_SYNC_CURSOR_KEY];
 // SQLite takes at most 999 values per statement; seven columns a row.
 const INSERT_CHUNK = 120;
 
@@ -77,7 +82,7 @@ type Db = NonNullable<Awaited<ReturnType<typeof getOfflineDatabase>>>;
  */
 function copySavedAt(db: Db, scope: string): number | null {
   const marks = db.select({ savedAt: snapshots.savedAt }).from(snapshots)
-    .where(and(eq(snapshots.scope, scope), inArray(snapshots.key, [CLIENTS_LIST_KEY, SYNC_CURSOR_KEY]))).all();
+    .where(and(eq(snapshots.scope, scope), inArray(snapshots.key, [CLIENTS_LIST_KEY, ...SYNC_MARKS]))).all();
   return marks.length ? Math.max(...marks.map((mark) => mark.savedAt)) : null;
 }
 
@@ -213,7 +218,7 @@ export function loadHistory(scopeId: QueryScope, clientId: number): Promise<Save
       .where(and(eq(snapshots.scope, scope), eq(snapshots.key, `history:${clientId}`))).get();
     // Kept on its own, or with every other one by a sync.
     const savedAt = mark?.savedAt ?? (db.select({ savedAt: snapshots.savedAt }).from(snapshots)
-      .where(and(eq(snapshots.scope, scope), eq(snapshots.key, SYNC_CURSOR_KEY))).get()?.savedAt ?? null);
+      .where(and(eq(snapshots.scope, scope), inArray(snapshots.key, SYNC_MARKS))).get()?.savedAt ?? null);
     if (savedAt === null) return null;
     const rows = db.select({ data: transactions.data }).from(transactions)
       .where(and(eq(transactions.scope, scope), eq(transactions.clientId, clientId))).all();
@@ -262,37 +267,6 @@ export async function getSyncCursor(scopeId: QueryScope): Promise<string | null>
   return typeof cursor === "string" && cursor ? cursor : null;
 }
 
-function customerFromSync(item: SyncedClient, existing: Customer | null): Customer {
-  return {
-    // What changes do not carry (overdue, blacklist) stays as last read in full.
-    isBlacklisted: false,
-    overdueBalance: 0,
-    blacklistedOrganizationCount: 0,
-    blacklistedOrganizations: [],
-    ...existing,
-    id: item.id,
-    uuid: item.uuid,
-    fullName: item.fullName,
-    phone: item.phone,
-    note: item.note,
-    createdAt: item.createdAt ?? existing?.createdAt,
-    currentBalance: item.currentBalance ?? existing?.currentBalance,
-  };
-}
-
-function transactionFromSync(item: SyncedTransaction): Transaction {
-  return {
-    id: item.id,
-    customerId: item.clientId,
-    type: item.type,
-    amount: item.amount,
-    date: item.date,
-    note: item.note,
-    ...(item.dueDate ? { dueDate: item.dueDate } : {}),
-    uuid: item.uuid,
-  };
-}
-
 /**
  * One page of the server's changes into the copy, all or nothing: customers
  * and debts by uuid, the deleted customers gone with their debts, and the
@@ -339,7 +313,14 @@ export async function applyChangesPage(scopeId: QueryScope, page: ChangesPage): 
       tx.insert(transactions).values(part)
         .onConflictDoUpdate({
           target: [transactions.scope, transactions.uuid],
-          set: { clientId: transactions.clientId, data: transactions.data, savedAt },
+          // The incoming row's values, not the ones already kept.
+          set: {
+            clientId: sql`excluded.client_id`,
+            clientUuid: sql`excluded.client_uuid`,
+            sortKey: sql`excluded.sort_key`,
+            data: sql`excluded.data`,
+            savedAt,
+          },
         })
         .run();
     }
@@ -349,6 +330,9 @@ export async function applyChangesPage(scopeId: QueryScope, page: ChangesPage): 
       tx.delete(clients).where(and(eq(clients.scope, scope), inArray(clients.uuid, part))).run();
       tx.delete(transactions).where(and(eq(transactions.scope, scope), inArray(transactions.clientUuid, part))).run();
       if (gone.length) tx.delete(transactions).where(and(eq(transactions.scope, scope), inArray(transactions.clientId, gone))).run();
+    }
+    for (const part of chunks(page.deletedTransactionUuids, 500)) {
+      tx.delete(transactions).where(and(eq(transactions.scope, scope), inArray(transactions.uuid, part))).run();
     }
     if (page.cursor) {
       const data = JSON.stringify({ cursor: page.cursor });

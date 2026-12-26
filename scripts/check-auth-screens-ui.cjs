@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+// Sizes in styles are wrapped in ms() (scaled to the screen): compare the drawn numbers.
+{ const read = fs.readFileSync; fs.readFileSync = (...args) => { const out = read(...args); return typeof out === "string" ? out.replace(/\bms\((\d+(?:\.\d+)?)\)/g, "$1") : out; }; }
 
 const read = (path) => fs.readFileSync(path, "utf8");
 const phoneAuth = read("src/screens/PhoneAuthScreen.tsx");
@@ -20,7 +22,7 @@ for (const screen of [phoneAuth]) {
   assert.match(screen, /paddingHorizontal:\s*spacing\.lg/);
   assert.match(screen, /title:\s*\{[\s\S]*?\.\.\.typography\.displayMedium/);
   assert.match(screen, /desc:\s*\{[\s\S]*?\.\.\.typography\.bodyMedium/);
-  assert.match(screen, /logoWrap:\s*\{[\s\S]*?width:\s*88,[\s\S]*?height:\s*88/);
+  assert.match(screen, /logoWrap:\s*\{[\s\S]*?width:\s*83,[\s\S]*?height:\s*83/);
   assert.doesNotMatch(screen, /PhoneAuthMode|auth\.register|onGoToOtherMode/);
 }
 

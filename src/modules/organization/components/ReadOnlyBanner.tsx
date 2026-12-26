@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
@@ -9,6 +9,7 @@ import { useTranslation } from "../../../i18n";
 import type { AppTheme, RootStackParamList } from "../../../types";
 import { useOrganizationAccess } from "../hooks/useOrganizationAccess";
 import { useOrganizationRole } from "../hooks/useOrganizationRole";
+import { ms } from "../../../theme/scale";
 
 /**
  * Over a shop in "faqat ko'rish" mode: why nothing can be written here, and the
@@ -61,37 +62,37 @@ const createStyles = (theme: AppTheme) =>
     banner: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      marginHorizontal: 16,
-      marginBottom: 8,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderRadius: 16,
+      gap: ms(9),
+      marginHorizontal: ms(14),
+      marginBottom: ms(7),
+      paddingHorizontal: ms(11),
+      paddingVertical: ms(9),
+      borderRadius: ms(16),
       borderWidth: 1,
       borderColor: `${theme.warningColor}66`,
       backgroundColor: `${theme.warningColor}14`,
     },
     icon: {
-      width: 34,
-      height: 34,
+      width: ms(32),
+      height: ms(32),
       flexShrink: 0,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 11,
+      borderRadius: ms(11),
       backgroundColor: `${theme.warningColor}22`,
     },
-    copy: { flex: 1, minWidth: 0, gap: 1 },
-    title: { color: theme.text, fontSize: 13, lineHeight: 17, fontWeight: "800" },
-    text: { color: theme.textSecondary, fontSize: 12, lineHeight: 16 },
+    copy: { flex: 1, minWidth: 0, gap: ms(1) },
+    title: { color: theme.text, fontSize: ms(13), lineHeight: ms(17), fontWeight: "800" },
+    text: { color: theme.textSecondary, fontSize: ms(12), lineHeight: ms(16) },
     action: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      minHeight: 34,
-      paddingHorizontal: 11,
-      borderRadius: 11,
-      backgroundColor: theme.primary,
+      gap: ms(4),
+      minHeight: ms(34),
+      paddingHorizontal: ms(10),
+      borderRadius: ms(11),
+      backgroundColor: theme.primaryFill,
     },
-    actionText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
+    actionText: { color: "#FFFFFF", fontSize: ms(12), fontWeight: "800" },
     pressed: { opacity: 0.75 },
   });

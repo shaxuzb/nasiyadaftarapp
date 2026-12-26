@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { SheetRenderProps } from "../../../bottom-sheet/types";
-import { useApp } from "../../../context/AppContext";
 import { useAuth } from "../../../context/AuthContext";
 import { getCurrentNetworkStatus } from "../../../core/network/networkState";
 import { getOrganizationQueryScope } from "../../../core/query/organizationScope";
@@ -15,29 +14,36 @@ import { hapticError, hapticSuccess, hapticTap } from "../../../utils/haptics";
 import { useMoney } from "../../currency/hooks/useMoney";
 import {
   activeWarnings,
+  aiErrorKey,
+  aiLanguage,
   isEmptyProposal,
+  openQuestion,
   otherClientNamed,
+  type VoiceClient,
   type VoiceProposal,
 } from "../backend/aiContract";
-import { transactionFormFor } from "../backend/openTransaction";
-import { speechErrorKey, understandSpeech } from "../backend/understandSpeech";
+import { parseVoice } from "../backend/aiApi";
 import { noteAiFailure, useAiAvailability } from "../backend/useAiAvailability";
-import { isAssistantConfigured } from "../config";
+import { noteAiQuota, useAiLimit, useAiQuota } from "../backend/useAiQuota";
 import { useVoiceRecorder, type RecordingResult } from "../hooks/useVoiceRecorder";
 import { formatSeconds, VoiceWave } from "./AiVisuals";
+import { AiProgressLine } from "./AiProgress";
+import { canRetry, problemTitle } from "./AiProblem";
 import { NoticeStrip } from "./NoticeStrip";
+import { Understood, VoiceQuestion } from "./VoiceUnderstood";
+import { ms } from "../../../theme/scale";
 
 type State =
   | { kind: "idle" }
-  | { kind: "thinking" }
+  | { kind: "thinking"; sent: boolean }
   | { kind: "filled"; proposal: VoiceProposal }
   | { kind: "error"; key: TranslateKey };
 
 /**
  * "Speak instead of typing" in the transaction sheet: one press, say the
  * amount, what was taken and when it is paid back; the fields fill in and
- * stay editable. What was heard stays on view, with anything worth checking
- * under it. Nothing is saved here.
+ * stay editable. What was heard folds into one line that opens on a tap;
+ * anything worth checking stays in view under it. Nothing is saved here.
  */
 export function TransactionVoiceAssist({
   customerId,
@@ -45,9 +51,10 @@ export function TransactionVoiceAssist({
   amount,
   initial,
   disabled,
+  payoff,
   onFill,
+  onChangeClient,
   closeSheet,
-  openSheet,
 }: {
   customerId: number;
   customerName: string;
@@ -56,20 +63,26 @@ export function TransactionVoiceAssist({
   /** The form was opened by speaking: what was heard then. */
   initial?: VoiceProposal;
   disabled: boolean;
+  /** All that is left is being paid, as the form stands now. */
+  payoff: boolean;
   onFill(result: VoiceProposal): void;
+  /** The same entry, in that customer's own form. */
+  onChangeClient(client: VoiceClient, heard: VoiceProposal): void;
   closeSheet: SheetRenderProps<"transaction">["closeSheet"];
-  openSheet: SheetRenderProps<"transaction">["openSheet"];
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { t, locale } = useTranslation();
   const money = useMoney();
-  const { getCustomerById } = useApp();
   const queryClient = useQueryClient();
   const { user, currentOrganization } = useAuth();
   const { scope } = getOrganizationQueryScope(user?.id, currentOrganization?.id);
   const { voice: backend } = useAiAvailability();
+  const { quota, canUse } = useAiQuota(backend);
+  const { renews, upgrade } = useAiLimit(quota, closeSheet);
+  const starting = useRef(false);
   const [state, setState] = useState<State>(initial ? { kind: "filled", proposal: initial } : { kind: "idle" });
+  const [open, setOpen] = useState(false);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
@@ -83,16 +96,12 @@ export function TransactionVoiceAssist({
       }
       const controller = new AbortController();
       abort.current = controller;
-      setState({ kind: "thinking" });
+      setState({ kind: "thinking", sent: false });
       try {
-        const proposal = await understandSpeech({
-          backend,
-          wav: result.wav,
-          locale,
-          currencyLabel: money.label,
-          customerName,
-          signal: controller.signal,
-        });
+        const proposal = await parseVoice(result.wav, aiLanguage(locale), controller.signal, () =>
+          setState((now) => (now.kind === "thinking" ? { kind: "thinking", sent: true } : now)),
+        );
+        noteAiQuota(queryClient, scope, proposal.quota);
         if (controller.signal.aborted) return;
         if (isEmptyProposal(proposal)) {
           hapticError();
@@ -101,32 +110,42 @@ export function TransactionVoiceAssist({
         }
         hapticSuccess();
         onFill(proposal);
+        setOpen(false);
         setState({ kind: "filled", proposal });
       } catch (error) {
         if (controller.signal.aborted) return;
         hapticError();
-        if (backend) noteAiFailure(queryClient, scope, error);
-        setState({ kind: "error", key: speechErrorKey(error) });
+        noteAiFailure(queryClient, scope, error);
+        setState({ kind: "error", key: aiErrorKey(error) });
       }
     },
-    [backend, customerName, locale, money.label, onFill, queryClient, scope],
+    [locale, onFill, queryClient, scope],
   );
 
   const recorder = useVoiceRecorder({ onAutoStop: (result) => void understand(result) });
 
   // Nothing here to speak to. What was already heard, or why it failed, stays.
-  if (!backend && !isAssistantConfigured() && state.kind === "idle") return null;
+  if (!backend && state.kind === "idle") return null;
 
   const start = async () => {
-    if (disabled) return;
+    if (disabled || starting.current) return;
     if (getCurrentNetworkStatus() === "offline") {
       setState({ kind: "error", key: "ai.errors.offline" });
       return;
     }
     hapticTap();
-    const started = await recorder.start();
-    if (started === "permission") setState({ kind: "error", key: "ai.errors.micPermission" });
-    else if (started === "failed") setState({ kind: "error", key: "ai.errors.micFailed" });
+    starting.current = true;
+    try {
+      if (!(await canUse())) {
+        setState({ kind: "error", key: "ai.errors.planLimit" });
+        return;
+      }
+      const started = await recorder.start();
+      if (started === "permission") setState({ kind: "error", key: "ai.errors.micPermission" });
+      else if (started === "failed") setState({ kind: "error", key: "ai.errors.micFailed" });
+    } finally {
+      starting.current = false;
+    }
   };
 
   if (recorder.status !== "idle") {
@@ -160,44 +179,101 @@ export function TransactionVoiceAssist({
   if (state.kind === "thinking") {
     return (
       <View style={[styles.box, styles.active]}>
-        <ActivityIndicator color={theme.primary} />
-        <Text style={styles.listening}>{t("ai.tx.thinking")}</Text>
+        <View style={styles.flex}>
+          <AiProgressLine label={t(state.sent ? "ai.progress.voiceTitle" : "ai.progress.send")} />
+        </View>
       </View>
     );
   }
 
   if (state.kind === "error") {
+    const title = problemTitle(state.key);
+    const outOfPlan = state.key === "ai.errors.planLimit";
     return (
       <NoticeStrip
-        text={t(state.key)}
-        action={disabled ? undefined : { label: t("ai.tx.again"), onPress: () => void start() }}
+        title={title ? t(title) : undefined}
+        text={outOfPlan && renews ? `${t(state.key)} ${renews}` : t(state.key)}
+        action={
+          disabled
+            ? undefined
+            : canRetry(state.key)
+              ? { label: t("ai.tx.again"), onPress: () => void start() }
+              : outOfPlan && upgrade
+                ? { label: t("ai.quota.upgrade"), onPress: upgrade }
+                : undefined
+        }
       />
     );
   }
 
   if (state.kind === "filled") {
     const { proposal } = state;
-    const other = otherClientNamed(proposal, customerId);
+    const question = openQuestion(proposal, customerId, amount);
+    // The question already says it is about someone else.
+    const other = question?.candidates.length ? null : otherClientNamed(proposal, customerId);
     const target = other?.client;
+    const words = proposal.transcript ? `“${proposal.transcript}”` : t("ai.tx.filled");
     return (
       <View style={styles.stack}>
-        <View style={[styles.box, styles.filled]}>
-          <View style={styles.flex}>
-            <Text style={styles.heard}>{t("ai.voice.heard")}</Text>
-            <Text style={styles.transcript} numberOfLines={3}>
-              {proposal.transcript ? `“${proposal.transcript}”` : t("ai.tx.filled")}
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("ai.entry.again")}
+        {question ? (
+          <VoiceQuestion
+            text={question.text}
+            candidates={question.candidates}
             disabled={disabled}
-            onPress={() => void start()}
-            hitSlop={4}
-            style={({ pressed }) => [styles.again, pressed && styles.pressed]}
-          >
-            <Ionicons name="mic" size={19} color={theme.primary} />
-          </Pressable>
+            onPick={(client) => {
+              hapticTap();
+              onChangeClient(client, proposal);
+            }}
+          />
+        ) : null}
+        <View style={styles.filled}>
+          <View style={styles.line}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t("ai.voice.heard")}: ${words}`}
+              accessibilityState={{ expanded: open }}
+              onPress={() => {
+                hapticTap();
+                setOpen((now) => !now);
+              }}
+              style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
+            >
+              <Ionicons name="sparkles" size={15} color={theme.primary} />
+              <Text style={[styles.words, open && styles.heard]} numberOfLines={1}>
+                {open ? t("ai.voice.heard") : words}
+              </Text>
+              <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={theme.textSecondary} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("ai.entry.again")}
+              disabled={disabled}
+              onPress={() => void start()}
+              style={({ pressed }) => [styles.again, pressed && styles.pressed]}
+            >
+              <Ionicons name="mic" size={18} color={theme.primary} />
+            </Pressable>
+          </View>
+          {open ? (
+            <View style={styles.details}>
+              <Text style={styles.transcript}>{words}</Text>
+              <Understood text={proposal.understood} />
+              {proposal.purchaseAmount !== null && proposal.paidAmount !== null && proposal.amount === amount ? (
+                <View style={styles.breakdown} accessibilityRole="summary">
+                  <Row label={t("ai.voice.purchase")} value={money.format(proposal.purchaseAmount)} styles={styles} />
+                  <Row label={t("ai.voice.paid")} value={`− ${money.format(proposal.paidAmount)}`} styles={styles} />
+                  <View style={styles.rule} />
+                  <Row label={t("ai.voice.remainder")} value={money.format(proposal.amount)} styles={styles} strong color={theme.debtColor} />
+                </View>
+              ) : null}
+              {payoff ? (
+                <View style={styles.payoff}>
+                  <Ionicons name="checkmark-circle" size={18} color={theme.paymentColor} />
+                  <Text style={styles.payoffText}>{t("ai.voice.payoff")}</Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
         </View>
         {other ? (
           <NoticeStrip
@@ -206,11 +282,7 @@ export function TransactionVoiceAssist({
               target && !disabled
                 ? {
                     label: t("ai.voice.change"),
-                    // The same entry, in that customer's own form.
-                    onPress: () =>
-                      closeSheet(() =>
-                        openSheet("transaction", transactionFormFor(target, getCustomerById(target.id), proposal)),
-                      ),
+                    onPress: () => onChangeClient(target, proposal),
                   }
                 : undefined
             }
@@ -218,6 +290,9 @@ export function TransactionVoiceAssist({
         ) : null}
         {activeWarnings(proposal.warnings, proposal.amount, amount).map((warning) => (
           <NoticeStrip key={warning} text={t(`ai.voice.warnings.${warning}`)} />
+        ))}
+        {proposal.notes.map((line) => (
+          <NoticeStrip key={line} text={line} />
         ))}
       </View>
     );
@@ -236,57 +311,78 @@ export function TransactionVoiceAssist({
       </View>
       <View style={styles.flex}>
         <Text style={styles.idleTitle}>{t("ai.tx.title")}</Text>
-        <Text style={styles.idleHint} numberOfLines={1}>{t("ai.tx.hint")}</Text>
+        <Text style={styles.idleHint} numberOfLines={2}>{t("ai.tx.hint")}</Text>
       </View>
+      {quota ? (
+        <Text style={[styles.left, quota.remaining === 0 && styles.none]} numberOfLines={1}>
+          {t("ai.quota.left", { count: quota.remaining })}
+        </Text>
+      ) : null}
     </Pressable>
+  );
+}
+
+function Row({ label, value, styles, strong, color }: { label: string; value: string; styles: ReturnType<typeof createStyles>; strong?: boolean; color?: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.rowLabel, strong && styles.rowStrong]}>{label}</Text>
+      <Text style={[styles.rowValue, strong && styles.rowStrong, color ? { color } : null]}>{value}</Text>
+    </View>
   );
 }
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    stack: { gap: 8 },
+    stack: { gap: ms(7) },
+    breakdown: { gap: ms(5), padding: ms(11), borderRadius: ms(14), borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface },
+    row: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: ms(9) },
+    rowLabel: { fontSize: ms(13.5), color: theme.textSecondary },
+    rowValue: { fontSize: ms(14), fontWeight: "600", color: theme.text, fontVariant: ["tabular-nums"] },
+    rowStrong: { fontSize: ms(15), fontWeight: "800", color: theme.text },
+    rule: { height: StyleSheet.hairlineWidth, backgroundColor: theme.border, marginVertical: ms(2) },
+    payoff: { flexDirection: "row", alignItems: "center", gap: ms(7), paddingHorizontal: ms(11), paddingVertical: ms(8), borderRadius: ms(12), backgroundColor: theme.paymentBg },
+    payoffText: { flex: 1, fontSize: ms(13.5), fontWeight: "600", color: theme.text },
     box: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      minHeight: 52,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: 14,
+      gap: ms(9),
+      minHeight: ms(47),
+      paddingHorizontal: ms(11),
+      paddingVertical: ms(7),
+      borderRadius: ms(14),
     },
     idle: { borderWidth: 1, borderStyle: "dashed", borderColor: theme.primary, backgroundColor: theme.primaryLight },
     active: { borderWidth: 1, borderColor: theme.primary, backgroundColor: theme.surface },
-    filled: { backgroundColor: theme.primaryLight, paddingRight: 6 },
+    filled: { borderRadius: ms(12), backgroundColor: theme.primaryLight },
+    line: { flexDirection: "row", alignItems: "center" },
+    toggle: { flex: 1, minWidth: 0, minHeight: ms(42), flexDirection: "row", alignItems: "center", gap: ms(7), paddingLeft: ms(11), paddingRight: ms(4) },
+    words: { flex: 1, fontSize: ms(13.5), color: theme.text },
+    details: { gap: ms(7), paddingHorizontal: ms(11), paddingBottom: ms(10) },
     flex: { flex: 1, minWidth: 0 },
     micDot: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      backgroundColor: theme.primary,
+      width: ms(32),
+      height: ms(32),
+      borderRadius: ms(17),
+      backgroundColor: theme.primaryFill,
       alignItems: "center",
       justifyContent: "center",
     },
-    idleTitle: { fontSize: 14, fontWeight: "700", color: theme.primary },
-    idleHint: { fontSize: 12, color: theme.textSecondary, marginTop: 1 },
-    listening: { flex: 1, fontSize: 14, fontWeight: "700", color: theme.textSecondary, fontVariant: ["tabular-nums"] },
-    iconButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+    idleTitle: { fontSize: ms(14), fontWeight: "700", color: theme.primary },
+    idleHint: { fontSize: ms(12), color: theme.textSecondary, marginTop: ms(1) },
+    left: { fontSize: ms(12), fontWeight: "700", color: theme.textSecondary, fontVariant: ["tabular-nums"] },
+    none: { color: theme.warningColor },
+    listening: { flex: 1, fontSize: ms(14), fontWeight: "700", color: theme.textSecondary, fontVariant: ["tabular-nums"] },
+    iconButton: { width: ms(34), height: ms(34), alignItems: "center", justifyContent: "center" },
     stop: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: theme.primary,
+      width: ms(38),
+      height: ms(38),
+      borderRadius: ms(20),
+      backgroundColor: theme.primaryFill,
       alignItems: "center",
       justifyContent: "center",
     },
-    heard: { fontSize: 11.5, fontWeight: "700", color: theme.primary },
-    transcript: { fontSize: 13.5, lineHeight: 18, color: theme.text, marginTop: 1 },
-    again: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: theme.surface,
-    },
+    heard: { fontWeight: "700", color: theme.primary },
+    transcript: { fontSize: ms(13.5), lineHeight: ms(18), color: theme.text },
+    again: { width: ms(42), height: ms(42), alignItems: "center", justifyContent: "center" },
     pressed: { opacity: 0.85 },
   });

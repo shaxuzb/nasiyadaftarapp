@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { BottomSheetScrollView, BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,16 +20,23 @@ import type { Customer } from "../../clients/types";
 import { useMoney } from "../../currency/hooks/useMoney";
 import { requireInternet } from "../../offline/state/connectionNotice";
 import { parseVoice } from "../backend/aiApi";
-import { aiErrorKey, aiLanguage, isEmptyProposal, type VoiceClient, type VoiceProposal } from "../backend/aiContract";
+import { aiErrorKey, aiLanguage, isEmptyProposal, readVoiceProposal, withClient, type VoiceClient, type VoiceProposal } from "../backend/aiContract";
 import { transactionFormFor } from "../backend/openTransaction";
 import { noteAiFailure } from "../backend/useAiAvailability";
+import { noteAiQuota, useAiLimit, useAiQuota } from "../backend/useAiQuota";
 import { useVoiceRecorder, type RecordingResult } from "../hooks/useVoiceRecorder";
 import { normalizeName } from "../utils/customerMatch";
 import { formatSeconds, VoiceWave } from "./AiVisuals";
-import { NoticeStrip } from "./NoticeStrip";
+import { AiProblem, canRetry } from "./AiProblem";
+import { AiOrb, AiProgress } from "./AiProgress";
+import { Understood, VoiceQuestion } from "./VoiceUnderstood";
+import { VoiceNewClient, type NewClientDraft } from "./VoiceNewClient";
+import { ms } from "../../../theme/scale";
 
-type Step = "listen" | "thinking" | "choose" | "search" | "error";
+type Step = "listen" | "thinking" | "choose" | "search" | "newClient" | "error";
 const MAX_RESULTS = 6;
+/** Nothing was said: the customer is picked and the form is filled in by hand. */
+const BY_HAND = readVoiceProposal({}, "");
 
 const asClient = (customer: Customer): VoiceClient => ({
   id: customer.id,
@@ -70,10 +77,16 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
   const { user, currentOrganization } = useAuth();
   const { scope } = getOrganizationQueryScope(user?.id, currentOrganization?.id);
   const queryClient = useQueryClient();
+  const { quota, canUse } = useAiQuota();
+  const { renews, upgrade } = useAiLimit(quota, closeSheet);
 
   const given = props.proposal;
   const [proposal, setProposal] = useState<VoiceProposal | null>(given ?? null);
-  const [step, setStep] = useState<Step>(!given ? "listen" : given.client.status === "choose" ? "choose" : "search");
+  const [step, setStep] = useState<Step>(
+    !given ? "listen" : given.kind === "client" ? "newClient" : given.client.status === "choose" ? "choose" : "search",
+  );
+  /** The recording has reached the server. */
+  const [sent, setSent] = useState(false);
   const [errorKey, setErrorKey] = useState<TranslateKey>("ai.errors.failed");
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
@@ -87,8 +100,10 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
   }, []);
 
   const openForm = useCallback(
-    (client: VoiceClient, from: VoiceProposal) => {
-      const form = transactionFormFor(client, getCustomerById(client.id), from);
+    (client: VoiceClient, from: VoiceProposal, matched = false) => {
+      const heard = matched || from === BY_HAND ? from : withClient(from, client);
+      const filled = transactionFormFor(client, getCustomerById(client.id), heard);
+      const form = from === BY_HAND ? { ...filled, prefill: undefined } : filled;
       // One sheet at a time: the form opens once this one is gone.
       closeSheet(() =>
         openSheet("transaction", { ...form, onChangeCustomer: () => openSheet("voiceEntry", { proposal: from }) }),
@@ -105,9 +120,11 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
       }
       const controller = new AbortController();
       abort.current = controller;
+      setSent(false);
       setStep("thinking");
       try {
-        const next = await parseVoice(result.wav, aiLanguage(locale), controller.signal);
+        const next = await parseVoice(result.wav, aiLanguage(locale), controller.signal, () => setSent(true));
+        noteAiQuota(queryClient, scope, next.quota);
         if (controller.signal.aborted) return;
         if (isEmptyProposal(next)) {
           fail("ai.tx.notUnderstood");
@@ -115,8 +132,12 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
         }
         hapticSuccess();
         setProposal(next);
+        if (next.kind === "client") {
+          setStep("newClient");
+          return;
+        }
         if (next.client.status === "matched") {
-          openForm(next.client.client, next);
+          openForm(next.client.client, next, true);
           return;
         }
         setQuery(next.client.status === "notFound" ? next.client.name : "");
@@ -139,10 +160,20 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
       fail("ai.errors.offline");
       return;
     }
+    if (!(await canUse())) {
+      fail("ai.errors.planLimit");
+      return;
+    }
     setStep("listen");
     const started = await startRecording();
     if (started !== "recording") fail(started === "permission" ? "ai.errors.micPermission" : "ai.errors.micFailed");
-  }, [fail, startRecording]);
+  }, [canUse, fail, startRecording]);
+
+  const writeByHand = () => {
+    setProposal(BY_HAND);
+    setQuery("");
+    setStep("search");
+  };
 
   // Opened to speak: it listens straight away.
   const begun = useRef(given !== undefined);
@@ -163,7 +194,14 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
     setAdding(true);
     setDismissLocked(true);
     try {
-      const customer = await addCustomer({ fullName, phone: "", note: "" });
+      // The assistant may have caught the phone too; its key keeps the customer single.
+      const said = proposal.newClient;
+      const customer = await addCustomer({
+        fullName,
+        phone: said?.phone ?? "",
+        note: "",
+        ...(said?.idempotencyKey ? { uuid: said.idempotencyKey } : {}),
+      });
       setDismissLocked(false);
       openForm(asClient(customer), proposal);
     } catch (error) {
@@ -176,16 +214,65 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
     }
   }
 
+  async function createClient(draft: NewClientDraft) {
+    if (!proposal || busy.current) return;
+    if (!requireInternet(() => void createClient(draft))) return;
+    busy.current = true;
+    setAdding(true);
+    setDismissLocked(true);
+    try {
+      const customer = await addCustomer({
+        fullName: draft.fullName,
+        phone: draft.phone,
+        note: draft.note,
+        ...(draft.initialBalance ? { initialBalance: draft.initialBalance } : {}),
+        ...(proposal.newClient?.idempotencyKey ? { uuid: proposal.newClient.idempotencyKey } : {}),
+      });
+      setDismissLocked(false);
+      hapticSuccess();
+      showToast(customer.pendingSync ? t("offline.queuedCustomer") : t("customers.added"), "success");
+      closeSheet();
+    } catch (error) {
+      setDismissLocked(false);
+      hapticError();
+      showToast(getLocalizedApiErrorMessage(error, "customers.addError", t), "error");
+    } finally {
+      busy.current = false;
+      setAdding(false);
+    }
+  }
+
+  /** The customer is already in the list: what was said goes on their form instead. */
+  function useExisting(client: VoiceClient) {
+    if (!proposal) return;
+    const opening = proposal.newClient?.initialBalance ?? null;
+    openForm(client, {
+      ...proposal,
+      kind: "transaction",
+      // Not clear who owes: the form's own two buttons ask it.
+      type: proposal.warnings.includes("balanceSide") ? null : opening !== null && opening < 0 ? "payment" : "debt",
+      warnings: proposal.warnings.filter((warning) => warning !== "balanceSide"),
+      amount: opening !== null ? Math.abs(opening) : null,
+      note: proposal.newClient?.note ?? proposal.note,
+      idempotencyKey: null,
+    });
+  }
+
   const said = proposal?.client;
   const candidates = step === "choose" && said?.status === "choose" ? said.candidates : null;
   const title =
-    step === "choose" && said?.status === "choose" && said.name
+    step === "newClient"
+      ? t("ai.newClient.title")
+      // The assistant's own question; the customers under it are the answers.
+      : proposal?.asksClient && (step === "choose" || (step === "search" && said?.status !== "choose"))
+      ? proposal.question
+      : step === "choose" && said?.status === "choose" && said.name
       ? t("ai.entry.which", { name: said.name })
       : step === "search" && said?.status === "notFound"
         ? t("ai.entry.notFound")
         : step === "choose" || step === "search"
           ? t("ai.entry.pick")
-          : t("ai.entry.title");
+          : t(step === "error" ? "ai.entry.open" : "ai.entry.title");
 
   const row = (client: VoiceClient, phone: string | undefined) => (
     <Pressable
@@ -237,14 +324,22 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
         <>
           <Text style={styles.ask}>{t("ai.entry.ask")}</Text>
           <View style={styles.wave}>
-            <VoiceWave levels={recorder.levels} color={theme.primary} idleColor={theme.border} height={64} />
-            <Text style={styles.timer}>{formatSeconds(recorder.seconds)}</Text>
-            <Text style={styles.muted}>{t("ai.entry.limit")}</Text>
+            <AiOrb level={ready ? (recorder.levels[recorder.levels.length - 1] ?? 0) : 0} />
+            <View style={styles.live}>
+              <View style={[styles.liveDot, ready && styles.liveOn]} />
+              <Text style={styles.liveText}>{t("ai.progress.listening")}</Text>
+              <Text style={styles.timer}>{formatSeconds(recorder.seconds)}</Text>
+            </View>
+            <VoiceWave levels={recorder.levels} color={theme.primary} idleColor={theme.border} height={40} />
+            <Text style={styles.muted}>
+              {quota ? `${t("ai.entry.limit")} · ${t("ai.quota.left", { count: quota.remaining })}` : t("ai.entry.limit")}
+            </Text>
           </View>
           <View style={styles.examples}>
             <Text style={styles.overline}>{t("ai.entry.examples")}</Text>
             <Text style={styles.example}>“{t("ai.examples.debt")}”</Text>
             <Text style={styles.example}>“{t("ai.examples.payment")}”</Text>
+            <Text style={styles.example}>“{t("ai.examples.newClient")}”</Text>
           </View>
           <View style={styles.buttons}>
             <Pressable
@@ -269,32 +364,55 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
       ) : null}
 
       {step === "thinking" ? (
-        <View style={styles.thinking}>
-          <ActivityIndicator size="large" color={theme.primary} />
-          <Text style={styles.ask}>{t("ai.tx.thinking")}</Text>
-        </View>
+        <AiProgress
+          title={t("ai.progress.voiceTitle")}
+          steps={[t("ai.progress.record"), t("ai.progress.send"), t("ai.progress.understand")]}
+          current={sent ? 2 : 1}
+          slowAfter={15}
+        />
       ) : null}
 
       {step === "error" ? (
         <>
-          <NoticeStrip text={t(errorKey)} />
+          <AiProblem problem={errorKey} detail={errorKey === "ai.errors.planLimit" ? renews : null} />
+          {canRetry(errorKey) ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void listen()}
+              style={({ pressed }) => [styles.button, styles.primary, pressed && styles.pressed]}
+            >
+              <Ionicons name="mic" size={19} color="#FFFFFF" />
+              <Text style={styles.primaryText}>{t("ai.entry.again")}</Text>
+            </Pressable>
+          ) : null}
           <Pressable
             accessibilityRole="button"
-            onPress={() => void listen()}
-            style={({ pressed }) => [styles.button, styles.primary, pressed && styles.pressed]}
+            onPress={writeByHand}
+            style={({ pressed }) => [styles.button, canRetry(errorKey) ? styles.soft : styles.primary, pressed && styles.pressed]}
           >
-            <Ionicons name="mic" size={19} color="#FFFFFF" />
-            <Text style={styles.primaryText}>{t("ai.entry.again")}</Text>
+            <Ionicons name="create-outline" size={19} color={canRetry(errorKey) ? theme.primary : "#FFFFFF"} />
+            <Text style={canRetry(errorKey) ? styles.softText : styles.primaryText}>{t("ai.quota.byHand")}</Text>
           </Pressable>
+          {errorKey === "ai.errors.planLimit" && upgrade ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={upgrade}
+              style={({ pressed }) => [styles.button, styles.soft, pressed && styles.pressed]}
+            >
+              <Ionicons name="diamond-outline" size={18} color={theme.primary} />
+              <Text style={styles.softText}>{t("ai.quota.upgrade")}</Text>
+            </Pressable>
+          ) : null}
         </>
       ) : null}
 
-      {(step === "choose" || step === "search") && proposal ? (
+      {(step === "choose" || step === "search" || step === "newClient") && proposal && proposal !== BY_HAND ? (
         <>
           <View style={styles.heard}>
             <View style={styles.flex}>
               <Text style={styles.heardLabel}>{t("ai.voice.heard")}</Text>
               <Text style={styles.heardText} numberOfLines={3}>“{proposal.transcript}”</Text>
+              <Understood text={proposal.understood} />
             </View>
             <Pressable
               accessibilityRole="button"
@@ -306,7 +424,8 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
               <Ionicons name="mic" size={19} color={theme.primary} />
             </Pressable>
           </View>
-          {proposal.amount !== null ? (
+          {proposal.question && (step === "newClient" || !proposal.asksClient) ? <VoiceQuestion text={proposal.question} /> : null}
+          {proposal.amount !== null && step !== "newClient" ? (
             <View style={styles.understood}>
               <Text
                 style={[
@@ -322,6 +441,18 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
             </View>
           ) : null}
         </>
+      ) : null}
+
+      {step === "newClient" && proposal?.newClient ? (
+        <VoiceNewClient
+          draft={proposal.newClient}
+          warnings={proposal.warnings}
+          notes={proposal.notes}
+          duplicates={{ phone: proposal.phoneMatches, similar: said?.status === "choose" ? said.candidates : [] }}
+          saving={adding}
+          onSave={(draft) => void createClient(draft)}
+          onUseExisting={useExisting}
+        />
       ) : null}
 
       {candidates ? (
@@ -392,93 +523,96 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    content: { paddingHorizontal: 16, gap: 12 },
+    content: { paddingHorizontal: ms(14), gap: ms(11) },
     flex: { flex: 1, minWidth: 0 },
-    header: { flexDirection: "row", alignItems: "center", gap: 8 },
-    title: { flex: 1, color: theme.text, fontSize: 19, fontWeight: "800" },
-    close: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -8 },
-    ask: { fontSize: 15, lineHeight: 21, color: theme.textSecondary, textAlign: "center" },
-    wave: { alignItems: "center", gap: 4, paddingVertical: 8 },
-    timer: { marginTop: 8, fontSize: 28, fontWeight: "800", color: theme.text, fontVariant: ["tabular-nums"] },
-    muted: { fontSize: 13, color: theme.textSecondary },
-    examples: { gap: 6, padding: 14, borderRadius: 16, backgroundColor: theme.inputBackground },
-    overline: { fontSize: 12, fontWeight: "700", color: theme.textSecondary },
-    example: { fontSize: 15, lineHeight: 21, color: theme.text },
-    buttons: { flexDirection: "row", gap: 10 },
+    header: { flexDirection: "row", alignItems: "center", gap: ms(7) },
+    title: { flex: 1, color: theme.text, fontSize: ms(20), lineHeight: ms(26), fontWeight: "800" },
+    close: { width: ms(41), height: ms(41), alignItems: "center", justifyContent: "center", borderRadius: ms(14), backgroundColor: theme.inputBackground },
+    ask: { fontSize: ms(15), lineHeight: ms(21), color: theme.textSecondary, textAlign: "center" },
+    wave: { alignItems: "center", gap: ms(8), paddingBottom: ms(4) },
+    live: { flexDirection: "row", alignItems: "center", gap: ms(7) },
+    liveDot: { width: ms(9), height: ms(9), borderRadius: ms(5), backgroundColor: theme.border },
+    liveOn: { backgroundColor: theme.dangerColor },
+    liveText: { fontSize: ms(16), fontWeight: "700", color: theme.text },
+    timer: { fontSize: ms(16), fontWeight: "700", color: theme.textSecondary, fontVariant: ["tabular-nums"] },
+    muted: { fontSize: ms(13), color: theme.textSecondary },
+    examples: { gap: ms(6), padding: ms(12), borderRadius: ms(18), backgroundColor: theme.inputBackground },
+    overline: { fontSize: ms(12), fontWeight: "700", color: theme.textSecondary },
+    example: { fontSize: ms(15), lineHeight: ms(21), color: theme.text },
+    buttons: { flexDirection: "row", gap: ms(9) },
     button: {
-      minHeight: 52,
+      minHeight: ms(50),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 8,
-      paddingHorizontal: 14,
-      borderRadius: 14,
+      gap: ms(7),
+      paddingHorizontal: ms(12),
+      borderRadius: ms(16),
     },
-    wide: { flex: 1.35 },
+    wide: { flex: 1 },
     secondary: { flex: 1, borderWidth: 1, borderColor: theme.border },
-    secondaryText: { fontSize: 15, fontWeight: "700", color: theme.textSecondary },
-    primary: { backgroundColor: theme.primary },
-    primaryText: { fontSize: 15, fontWeight: "700", color: "#FFFFFF", flexShrink: 1 },
-    soft: { backgroundColor: theme.primaryLight },
-    softText: { fontSize: 15, fontWeight: "700", color: theme.primary, flexShrink: 1 },
-    thinking: { minHeight: 180, alignItems: "center", justifyContent: "center", gap: 14 },
+    secondaryText: { fontSize: ms(16), fontWeight: "700", color: theme.text },
+    primary: { backgroundColor: theme.primaryFill },
+    primaryText: { fontSize: ms(16), fontWeight: "700", color: "#FFFFFF", flexShrink: 1 },
+    soft: { backgroundColor: theme.inputBackground },
+    softText: { fontSize: ms(15), fontWeight: "700", color: theme.primary, flexShrink: 1 },
     heard: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
-      paddingVertical: 10,
-      paddingLeft: 14,
-      paddingRight: 6,
-      borderRadius: 14,
+      gap: ms(7),
+      paddingVertical: ms(9),
+      paddingLeft: ms(12),
+      paddingRight: ms(6),
+      borderRadius: ms(14),
       backgroundColor: theme.primaryLight,
     },
-    heardLabel: { fontSize: 12, fontWeight: "700", color: theme.primary },
-    heardText: { fontSize: 14, lineHeight: 19, color: theme.text, marginTop: 2 },
+    heardLabel: { fontSize: ms(12), fontWeight: "700", color: theme.primary },
+    heardText: { fontSize: ms(14), lineHeight: ms(19), color: theme.text, marginTop: ms(2) },
     again: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: ms(41),
+      height: ms(41),
+      borderRadius: ms(14),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.surface,
     },
-    understood: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-    amount: { fontSize: 22, fontWeight: "800", fontVariant: ["tabular-nums"] },
-    list: { gap: 8 },
+    understood: { flexDirection: "row", alignItems: "baseline", gap: ms(7) },
+    amount: { fontSize: ms(24), fontWeight: "800", fontVariant: ["tabular-nums"] },
+    list: { gap: ms(7) },
     client: {
-      minHeight: 62,
+      minHeight: ms(56),
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: 16,
+      gap: ms(11),
+      paddingHorizontal: ms(11),
+      paddingVertical: ms(7),
+      borderRadius: ms(16),
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.surface,
     },
     avatar: {
-      width: 42,
-      height: 42,
-      borderRadius: 14,
+      width: ms(43),
+      height: ms(43),
+      borderRadius: ms(15),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.primaryLight,
     },
-    initials: { fontSize: 15, fontWeight: "800", color: theme.primary },
-    name: { fontSize: 15, fontWeight: "700", color: theme.text },
-    balance: { maxWidth: "42%", fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
+    initials: { fontSize: ms(15), fontWeight: "800", color: theme.primary },
+    name: { fontSize: ms(16), lineHeight: ms(21), fontWeight: "700", color: theme.text },
+    balance: { maxWidth: "42%", fontSize: ms(15), fontWeight: "700", fontVariant: ["tabular-nums"] },
     search: {
-      minHeight: 50,
+      minHeight: ms(45),
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      paddingHorizontal: 14,
-      borderRadius: 14,
+      gap: ms(9),
+      paddingHorizontal: ms(12),
+      borderRadius: ms(14),
       borderWidth: 1,
       borderColor: theme.border,
     },
-    input: { flex: 1, minHeight: 48, padding: 0, fontSize: 16, color: theme.text },
-    empty: { paddingVertical: 8, fontSize: 14, lineHeight: 20, color: theme.textSecondary, textAlign: "center" },
+    input: { flex: 1, minHeight: ms(43), padding: 0, fontSize: ms(16), color: theme.text },
+    empty: { paddingVertical: ms(7), fontSize: ms(14), lineHeight: ms(20), color: theme.textSecondary, textAlign: "center" },
     pressed: { opacity: 0.75 },
   });

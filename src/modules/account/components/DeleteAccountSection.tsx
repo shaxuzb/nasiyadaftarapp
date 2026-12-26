@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useAuth } from "../../../context/AuthContext";
 import { useConfirmDialog } from "../../../context/ConfirmDialogContext";
@@ -16,6 +16,7 @@ import { useAppLock } from "../../pin-auth/context/AppLockContext";
 import { SensitiveActionReauthModal } from "../../pin-auth/components/SensitiveActionReauthModal";
 import { pinStorage } from "../../pin-auth/services/pinStorage";
 import { deleteMyAccount } from "../services/accountDeletionService";
+import { ms } from "../../../theme/scale";
 
 const COPY_KEYS = [
   "section",
@@ -231,22 +232,22 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.surface,
     },
     row: {
-      minHeight: 70,
+      minHeight: ms(63),
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      paddingHorizontal: 13,
+      gap: ms(11),
+      paddingHorizontal: ms(11),
       paddingVertical: spacing.sm,
     },
     icon: {
-      width: 40,
-      height: 40,
-      borderRadius: 13,
+      width: ms(38),
+      height: ms(38),
+      borderRadius: ms(13),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.debtBg,
     },
-    copy: { flex: 1, minWidth: 0, gap: 3 },
+    copy: { flex: 1, minWidth: 0, gap: ms(3) },
     title: { ...typography.label, color: theme.dangerColor, fontWeight: "800" },
     description: { ...typography.caption, color: theme.textSecondary },
     pressed: { opacity: 0.7 },

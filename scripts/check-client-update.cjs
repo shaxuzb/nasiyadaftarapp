@@ -47,6 +47,7 @@ async function main() {
   const organizationScope = load("src/core/query/organizationScope.ts");
   const clientInvalidation = load("src/core/query/clientInvalidation.ts", {
     "./queryKeys": { queryKeys },
+    "./liveChanges": load("src/core/query/liveChanges.ts"),
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const old = { id: 82, fullName: "Ali", phone: "+998909999999", note: "", currentBalance: 500000, createdAt: "2026-08-22" };

@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { BottomSheetView } from "@gorhom/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,6 +10,7 @@ import { useLegalDocument } from "../../modules/legal/LegalDocumentProvider";
 import { radius, spacing, typography } from "../../theme";
 import { AppTheme } from "../../types";
 import type { SheetRenderProps } from "../types";
+import { ms } from "../../theme/scale";
 
 // The two documents the app is used under, read in the app from the text the
 // admin publishes (the fixed page on the site until one is published).
@@ -119,19 +120,19 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.sm,
     },
     iconWrap: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 14,
+      borderRadius: ms(14),
       backgroundColor: theme.primaryLight,
     },
-    titleCopy: { flex: 1, gap: 2 },
+    titleCopy: { flex: 1, gap: ms(2) },
     title: { ...typography.headingMedium, color: theme.text },
     subtitle: { ...typography.caption, color: theme.textSecondary },
     closeButton: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
@@ -139,7 +140,7 @@ const createStyles = (theme: AppTheme) =>
     },
     options: { gap: spacing.xs },
     option: {
-      minHeight: 66,
+      minHeight: ms(59),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
@@ -150,14 +151,14 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.surface,
     },
     optionIcon: {
-      width: 38,
-      height: 38,
+      width: ms(36),
+      height: ms(36),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 12,
+      borderRadius: ms(12),
       backgroundColor: theme.primaryLight,
     },
-    optionCopy: { flex: 1, gap: 2 },
+    optionCopy: { flex: 1, gap: ms(2) },
     optionTitle: {
       ...typography.bodyMedium,
       color: theme.text,

@@ -17,7 +17,7 @@ assert.match(
 // A refresh must not lose it: taken from GET /organizations when the list lacks it,
 // and otherwise kept from what was known before.
 assert.match(organizationsApi, /apiClient\.get<unknown>\("\/organizations"\)/);
-assert.match(read("src/context/AuthContext.tsx"), /availableOrganizations = keepKnownAccess\(/);
+assert.match(read("src/context/AuthContext.tsx"), /availableOrganizations = (?:organizationsToUse\(\s*)?keepKnownAccess\(/);
 // Premium bought or ended: the shops' access is fetched again straight away.
 assert.match(
   read("src/context/AuthContext.tsx"),

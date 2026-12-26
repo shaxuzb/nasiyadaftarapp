@@ -8,6 +8,8 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+// Sizes in styles are wrapped in ms() (scaled to the screen): compare the drawn numbers.
+{ const read = fs.readFileSync; fs.readFileSync = (...args) => { const out = read(...args); return typeof out === "string" ? out.replace(/\bms\((\d+(?:\.\d+)?)\)/g, "$1") : out; }; }
 const path = require("node:path");
 const ts = require("typescript");
 
@@ -105,7 +107,7 @@ try {
   // its size. A longer language once pushed the button off the screen.
   assert.match(screen, /<View style=\{styles\.footerCopy\}>[\s\S]{0,300}?numberOfLines=\{2\}>\s*\{t\("sms\.selectedHint"\)\}/);
   assert.match(screen, /footerCopy: \{ flex: 1, minWidth: 0 \},/);
-  assert.match(screen, /footerButton: \{ minHeight: 38, minWidth: 142, flexShrink: 0 \},/);
+  assert.match(screen, /footerButton: \{ minHeight: 43, minWidth: 133, flexShrink: 0 \},/);
   assert.doesNotMatch(
     screen,
     /onSend=\{\(value\) =>/,

@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 
 import { AppInput } from "../../components/AppInput";
@@ -18,6 +18,7 @@ import { useTranslation } from "../../i18n";
 import type { AppTheme } from "../../types";
 import type { SheetRenderProps } from "../types";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ms } from "../../theme/scale";
 
 export function OrganizationProfileSheet({
   closeSheet,
@@ -170,53 +171,53 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     scroll: { flexGrow: 0 },
     content: {
-      paddingHorizontal: 16,
-      paddingTop: 4,
+      paddingHorizontal: ms(14),
+      paddingTop: ms(4),
     },
     header: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      marginBottom: 12,
+      gap: ms(9),
+      marginBottom: ms(11),
     },
     headerIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: 15,
+      width: ms(41),
+      height: ms(41),
+      borderRadius: ms(15),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.primaryLight,
     },
-    headerCopy: { flex: 1, minWidth: 0, gap: 2 },
+    headerCopy: { flex: 1, minWidth: 0, gap: ms(2) },
     title: {
       color: theme.text,
-      fontSize: 18,
-      lineHeight: 24,
+      fontSize: ms(18),
+      lineHeight: ms(24),
       fontWeight: "800",
     },
     description: {
       color: theme.textSecondary,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: ms(12),
+      lineHeight: ms(17),
     },
     closeButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
+      width: ms(41),
+      height: ms(41),
+      borderRadius: ms(14),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.inputBackground,
     },
-    actions: { gap: 8, marginTop: 8 },
+    actions: { gap: ms(7), marginTop: ms(7) },
     cancelButton: {
-      minHeight: 44,
+      minHeight: ms(42),
       alignItems: "center",
       justifyContent: "center",
     },
     cancelText: {
       color: theme.textMuted,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: ms(13),
+      lineHeight: ms(18),
       fontWeight: "700",
     },
   });

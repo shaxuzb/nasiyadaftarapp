@@ -54,7 +54,8 @@ export function useClientQueries(scope: QueryScope, enabled: boolean) {
     mutationFn: async (data: NewCustomerInput): Promise<Customer> => {
       // Made once and kept: the same customer is never created twice, whether
       // this request is repeated or the write goes to the queue below.
-      const uuid = Crypto.randomUUID();
+      // A customer described to the AI assistant comes with its own key.
+      const uuid = data.uuid ?? Crypto.randomUUID();
       const request = {
         fullName: data.fullName,
         phoneNumber: data.phone,

@@ -22,7 +22,7 @@ import {
 } from "@gorhom/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardController } from "react-native-keyboard-controller";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { AppInput } from "../../../components/AppInput";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { useTheme } from "../../../hooks/useTheme";
@@ -45,6 +45,7 @@ import { useContactPicker } from "../hooks/useContactPicker";
 import type { ClientUpdateRequest, Customer } from "../types";
 import type { AppTheme } from "../../../types";
 import { getLocalizedApiErrorMessage, useTranslation } from "../../../i18n";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   customer: Customer;
@@ -303,21 +304,21 @@ export function CustomerEditSheet({
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    background: { backgroundColor: theme.surface, borderRadius: 26 },
-    content: { paddingHorizontal: 16, gap: 16 },
+    background: { backgroundColor: theme.surface, borderRadius: ms(26) },
+    content: { paddingHorizontal: ms(14), gap: ms(14) },
     header: { flexDirection: "row", alignItems: "center" },
-    title: { flex: 1, color: theme.text, fontSize: 19, fontWeight: "700" },
+    title: { flex: 1, color: theme.text, fontSize: ms(19), fontWeight: "700" },
     close: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
     },
     // The same button as when a customer is added.
     contactPicker: {
-      width: 44,
-      height: 44,
-      marginRight: -8,
+      width: ms(41),
+      height: ms(41),
+      marginRight: -ms(7),
       alignItems: "center",
       justifyContent: "center",
     },
@@ -325,8 +326,8 @@ const createStyles = (theme: AppTheme) =>
     dataStatus: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      gap: ms(7),
     },
-    dataStatusText: { color: theme.textMuted, fontSize: 12 },
-    dataError: { color: theme.dangerColor, fontSize: 12 },
+    dataStatusText: { color: theme.textMuted, fontSize: ms(12) },
+    dataError: { color: theme.dangerColor, fontSize: ms(12) },
   });

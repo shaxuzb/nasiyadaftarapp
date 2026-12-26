@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type {
   NativeStackNavigationProp,
@@ -30,6 +30,7 @@ import type { AppTheme, RootStackParamList } from "../types";
 import type { PushNotification } from "../modules/push/types";
 import { describeNotificationLink } from "../modules/push/services/notificationNavigation";
 import { useFollowNotificationLink } from "../modules/push/hooks/useOpenNotification";
+import { ms } from "../theme/scale";
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 type ScreenRoute = RouteProp<RootStackParamList, "Notifications">;
@@ -228,14 +229,14 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.background },
     header: {
-      minHeight: 56,
+      minHeight: ms(50),
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: spacing.sm,
     },
     headerButton: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
     },
@@ -260,25 +261,25 @@ const createStyles = (theme: AppTheme) =>
     },
     unreadRow: { borderColor: theme.primary, backgroundColor: theme.inputBackground },
     icon: {
-      width: 42,
-      height: 42,
-      borderRadius: 13,
+      width: ms(39),
+      height: ms(39),
+      borderRadius: ms(13),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.inputBackground,
     },
     unreadIcon: { backgroundColor: theme.primaryLight },
-    copy: { flex: 1, minWidth: 0, gap: 3 },
-    titleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
+    copy: { flex: 1, minWidth: 0, gap: ms(3) },
+    titleLine: { flexDirection: "row", alignItems: "center", gap: ms(6) },
     linkAction: {
       alignSelf: "flex-start",
       maxWidth: "100%",
-      minHeight: 32,
+      minHeight: ms(32),
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
-      marginTop: 6,
-      paddingHorizontal: 12,
+      gap: ms(6),
+      marginTop: ms(6),
+      paddingHorizontal: ms(11),
       borderRadius: radius.full,
       backgroundColor: theme.primaryLight,
     },
@@ -295,10 +296,10 @@ const createStyles = (theme: AppTheme) =>
     title: { flex: 1, ...typography.bodyMedium, color: theme.text, fontWeight: "800" },
     body: { ...typography.bodySmall, color: theme.textSecondary },
     date: { ...typography.caption, color: theme.textMuted },
-    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.primary },
+    dot: { width: ms(8), height: ms(8), borderRadius: ms(4), backgroundColor: theme.primaryFill },
     center: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.lg },
     muted: { ...typography.caption, color: theme.textMuted },
-    emptyWrap: { flex: 1, minHeight: 360, justifyContent: "center" },
+    emptyWrap: { flex: 1, minHeight: ms(324), justifyContent: "center" },
     footer: { paddingVertical: spacing.md },
     pressed: { opacity: 0.72 },
   });

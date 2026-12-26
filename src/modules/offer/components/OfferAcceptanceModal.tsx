@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import {
@@ -19,6 +19,7 @@ import { useTranslation } from "../../../i18n";
 import { radius, spacing, typography } from "../../../theme";
 import type { AppTheme } from "../../../types";
 import { withUnsentWarning } from "../../offline/utils/unsentWarning";
+import { ms } from "../../../theme/scale";
 
 interface CardProps {
   /** The document's name as the server gives it; the app's own otherwise. */
@@ -205,8 +206,8 @@ const createStyles = (theme: AppTheme) =>
       boxShadow: theme.cardShadow,
     },
     iconWrap: {
-      width: 64,
-      height: 64,
+      width: ms(60),
+      height: ms(60),
       alignItems: "center",
       justifyContent: "center",
       alignSelf: "center",
@@ -220,12 +221,12 @@ const createStyles = (theme: AppTheme) =>
     },
     description: {
       ...typography.bodySmall,
-      lineHeight: 20,
+      lineHeight: ms(20),
       color: theme.textSecondary,
       textAlign: "center",
     },
     readRow: {
-      minHeight: 50,
+      minHeight: ms(45),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
@@ -252,7 +253,7 @@ const createStyles = (theme: AppTheme) =>
       textAlign: "center",
     },
     logout: {
-      minHeight: 40,
+      minHeight: ms(40),
       alignSelf: "center",
       alignItems: "center",
       justifyContent: "center",

@@ -18,7 +18,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -36,6 +36,7 @@ import { radius, spacing, typography } from "../theme";
 import { useVideoLessons } from "../modules/video-lessons/hooks/useVideoLessons";
 import type { ApiVideoLesson } from "../modules/video-lessons/services/videoLessonService";
 import type { AppTheme, RootStackParamList } from "../types";
+import { ms } from "../theme/scale";
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 type Playback = "idle" | "playing" | "error";
@@ -419,14 +420,14 @@ const createStyles = (theme: AppTheme) =>
     safe: { flex: 1, backgroundColor: theme.background },
     fill: { ...StyleSheet.absoluteFillObject },
     header: {
-      minHeight: 54,
+      minHeight: ms(49),
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: spacing.sm,
     },
     headerButton: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
     },
@@ -447,12 +448,12 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: "rgba(0, 0, 0, 0.35)",
     },
     playButton: {
-      width: 68,
-      height: 68,
+      width: ms(64),
+      height: ms(64),
       alignItems: "center",
       justifyContent: "center",
       // The triangle's weight sits left of its box; this centres it by eye.
-      paddingLeft: 4,
+      paddingLeft: ms(4),
       borderRadius: radius.full,
       backgroundColor: "rgba(0, 0, 0, 0.6)",
       borderWidth: 2,
@@ -466,11 +467,11 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: "rgba(0, 0, 0, 0.72)",
     },
     errorIcon: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 2,
+      marginBottom: ms(2),
       borderRadius: radius.full,
       backgroundColor: "rgba(255, 255, 255, 0.16)",
     },
@@ -491,7 +492,7 @@ const createStyles = (theme: AppTheme) =>
       marginTop: spacing.sm,
     },
     errorButton: {
-      minHeight: 38,
+      minHeight: ms(38),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.xs + 2,
@@ -515,7 +516,7 @@ const createStyles = (theme: AppTheme) =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.border,
     },
-    nowPlayingCopy: { flex: 1, gap: 2 },
+    nowPlayingCopy: { flex: 1, gap: ms(2) },
     lessonNumber: {
       ...typography.caption,
       color: theme.primary,
@@ -527,7 +528,7 @@ const createStyles = (theme: AppTheme) =>
       color: theme.textSecondary,
     },
     youtubeButton: {
-      minHeight: 36,
+      minHeight: ms(36),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.xs + 2,
@@ -571,7 +572,7 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.primaryLight,
     },
     thumbnail: {
-      width: 112,
+      width: ms(105),
       aspectRatio: 16 / 9,
       alignItems: "center",
       justifyContent: "center",
@@ -583,20 +584,20 @@ const createStyles = (theme: AppTheme) =>
       position: "absolute",
       left: 4,
       bottom: 4,
-      minWidth: 20,
-      height: 20,
+      minWidth: ms(20),
+      height: ms(20),
       alignItems: "center",
       justifyContent: "center",
-      paddingHorizontal: 5,
-      borderRadius: 6,
+      paddingHorizontal: ms(5),
+      borderRadius: ms(6),
       backgroundColor: "rgba(0, 0, 0, 0.7)",
     },
     thumbnailBadgeText: {
       color: "#FFFFFF",
-      fontSize: 11,
+      fontSize: ms(12),
       fontWeight: "800",
     },
-    rowCopy: { flex: 1, minWidth: 0, gap: 2 },
+    rowCopy: { flex: 1, minWidth: 0, gap: ms(2) },
     rowTitle: {
       ...typography.bodyMedium,
       color: theme.text,
@@ -610,20 +611,20 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.inputBackground,
     },
     skeletonPlay: {
-      width: 60,
-      height: 60,
+      width: ms(56),
+      height: ms(56),
       alignItems: "center",
       justifyContent: "center",
-      paddingLeft: 3,
+      paddingLeft: ms(3),
       borderRadius: radius.full,
       backgroundColor: theme.surface,
     },
     skeletonLine: {
-      height: 12,
-      borderRadius: 6,
+      height: ms(12),
+      borderRadius: ms(6),
       backgroundColor: theme.inputBackground,
     },
-    skeletonHeading: { height: 18, marginVertical: 4 },
-    skeletonSection: { width: 110, marginBottom: spacing.sm + 4 },
+    skeletonHeading: { height: ms(18), marginVertical: ms(4) },
+    skeletonSection: { width: ms(103), marginBottom: spacing.sm + 4 },
     skeletonRows: { gap: spacing.sm },
   });

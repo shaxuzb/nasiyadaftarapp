@@ -36,7 +36,7 @@ assert.ok(
 );
 assert.match(
   plans.slice(cardFooter),
-  /^\{isCurrent && periodRange \? \(\s*<PeriodFooter[\s\S]{0,260}?\/>\s*\) : null\}\s*<\/Pressable>/,
+  /^\{isCurrent && periodRange \? \(\s*<PeriodFooter[\s\S]{0,330}?\/>\s*\) : null\}\s*<\/PressableScale>/,
   "Nothing after it on the card",
 );
 assert.match(plans, /currentPeriod\.endAt\s*\? \[/, "No end date, no dates shown");
@@ -56,7 +56,8 @@ assert.doesNotMatch(renew, /demoBadge|renewComingSoon|disabled: true/, "The rene
 
 assert.match(profile, /getSubscriptionPeriod\(subscription\)/);
 assert.match(profile, /t\("subscription\.validUntil", \{/);
-assert.match(profile, /\{subscriptionUntil \? \(\s*<Text\s+style=\{\[\s*styles\.profilePlanUntil,/);
+assert.match(profile, /const subscriptionMeta = subscription\s*\? \[\s*subscriptionUntil,/);
+assert.match(profile, /getPeriodShareLeft\(subscriptionPeriod\)/, "The bar shows how much of the term is left");
 
 /* The home reminder: one strip, closable for the day, no request of its own. */
 

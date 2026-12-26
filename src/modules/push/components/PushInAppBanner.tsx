@@ -6,13 +6,14 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../../hooks/useTheme";
 import { useTranslation } from "../../../i18n";
 import { typography, spacing, radius } from "../../../theme";
 import { usePushNotifications } from "../hooks/usePushNotifications";
 import { useOpenNotification } from "../hooks/useOpenNotification";
+import { ms } from "../../../theme/scale";
 
 export function PushInAppBanner() {
   const theme = useTheme();
@@ -107,12 +108,12 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       width: "100%",
       // Same limit as a toast, so the two line up on a tablet.
       maxWidth: 520,
-      minHeight: 72,
+      minHeight: ms(65),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
+      paddingHorizontal: ms(12),
+      paddingVertical: ms(11),
       borderRadius: radius.lg,
       backgroundColor: theme.surfaceElevated,
       borderWidth: 1,
@@ -120,19 +121,19 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       boxShadow: theme.cardShadow,
     },
     icon: {
-      width: 38,
-      height: 38,
+      width: ms(36),
+      height: ms(36),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 13,
+      borderRadius: ms(13),
       backgroundColor: theme.primaryLight,
     },
-    copy: { flex: 1, gap: 2 },
+    copy: { flex: 1, gap: ms(2) },
     title: { ...typography.label, color: theme.text },
     body: { ...typography.caption, color: theme.textSecondary },
     close: {
-      width: 28,
-      height: 28,
+      width: ms(28),
+      height: ms(28),
       alignItems: "center",
       justifyContent: "center",
     },

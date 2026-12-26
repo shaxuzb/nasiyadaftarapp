@@ -278,8 +278,8 @@ export function BottomSheetProvider({ children }: { children: ReactNode }) {
               onChange={handleChange}
               onDismiss={() => handleDismiss(activeEntry.id)}
               backdropComponent={renderBackdrop}
-              backgroundStyle={{ backgroundColor: theme.surface }}
-              handleIndicatorStyle={{ backgroundColor: theme.textMuted }}
+              backgroundStyle={{ backgroundColor: theme.surface, borderRadius: 26 }}
+              handleIndicatorStyle={{ width: 40, backgroundColor: `${theme.textMuted}66` }}
             >
               {activeDefinition.keyboardHandling === "self" ? null : (
                 <AndroidSheetKeyboardBridge />

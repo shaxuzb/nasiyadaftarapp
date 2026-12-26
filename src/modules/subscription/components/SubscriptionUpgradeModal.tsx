@@ -13,7 +13,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
@@ -54,6 +54,7 @@ import {
   useBottomSheetBackHandler,
 } from "../../../bottom-sheet";
 import type { Locale } from "../../../i18n/types";
+import { ms } from "../../../theme/scale";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -652,7 +653,7 @@ const createStyles = (theme: AppTheme) =>
       borderCurve: "continuous",
     },
     handleIndicator: {
-      width: 38,
+      width: ms(36),
       height: 4,
       borderRadius: radius.full,
       backgroundColor: theme.textMuted,
@@ -665,16 +666,16 @@ const createStyles = (theme: AppTheme) =>
       justifyContent: "space-between",
     },
     backButton: {
-      width: 36,
-      height: 36,
+      width: ms(34),
+      height: ms(34),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },
     closeButton: {
-      width: 36,
-      height: 36,
+      width: ms(34),
+      height: ms(34),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
@@ -688,12 +689,12 @@ const createStyles = (theme: AppTheme) =>
     body: {
       gap: spacing.sm,
       paddingHorizontal: spacing.md,
-      paddingTop: 2,
+      paddingTop: ms(2),
       paddingBottom: spacing.md,
     },
     planCard: {
-      padding: 14,
-      gap: 10,
+      padding: ms(12),
+      gap: ms(9),
       borderRadius: radius.lg,
       borderWidth: 1,
       borderColor: theme.border,
@@ -709,16 +710,16 @@ const createStyles = (theme: AppTheme) =>
     plansSection: { gap: spacing.sm },
     planSelector: {
       gap: spacing.xs,
-      paddingHorizontal: 2,
+      paddingHorizontal: ms(2),
       paddingVertical: 0,
     },
     planTab: {
-      minWidth: 88,
-      minHeight: 40,
+      minWidth: ms(83),
+      minHeight: ms(40),
       alignItems: "center",
       justifyContent: "center",
-      paddingHorizontal: 12,
-      paddingVertical: 5,
+      paddingHorizontal: ms(11),
+      paddingVertical: ms(5),
       borderWidth: 1,
       borderColor: theme.border,
       borderRadius: radius.md,
@@ -726,13 +727,13 @@ const createStyles = (theme: AppTheme) =>
     },
     planTabSelected: {
       borderColor: theme.primary,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
     },
     planTabText: { ...typography.label, color: theme.textSecondary },
     planTabTextSelected: { color: "#fff", fontWeight: "800" },
     planTabCaption: { ...typography.caption, color: theme.textMuted },
     planTabCaptionSelected: { color: "#fff" },
-    planTop: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+    planTop: { flexDirection: "row", alignItems: "flex-start", gap: ms(9) },
     planTitleRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -740,14 +741,14 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.xs,
     },
     planIcon: {
-      width: 40,
-      height: 40,
+      width: ms(38),
+      height: ms(38),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 13,
+      borderRadius: ms(13),
       backgroundColor: theme.surface,
     },
-    planCopy: { minWidth: 0, flex: 1, gap: 2 },
+    planCopy: { minWidth: 0, flex: 1, gap: ms(2) },
     planTitle: { ...typography.headingSmall, color: theme.text },
     planTagline: { ...typography.caption, color: theme.textSecondary },
     recommendedLabel: {
@@ -765,56 +766,56 @@ const createStyles = (theme: AppTheme) =>
       overflow: "hidden",
     },
     comparisonTitle: {
-      paddingHorizontal: 12,
-      paddingTop: 10,
-      paddingBottom: 8,
+      paddingHorizontal: ms(11),
+      paddingTop: ms(9),
+      paddingBottom: ms(7),
       ...typography.label,
       color: theme.text,
       fontWeight: "800",
     },
     comparisonHeader: {
-      minHeight: 34,
+      minHeight: ms(34),
       flexDirection: "row",
       alignItems: "center",
-      paddingHorizontal: 12,
+      paddingHorizontal: ms(11),
       backgroundColor: theme.inputBackground,
     },
     comparisonFeatureHeader: { flex: 1 },
     comparisonColumn: {
-      width: 78,
+      width: ms(73),
       textAlign: "center",
       ...typography.caption,
       color: theme.textSecondary,
       fontWeight: "800",
     },
     comparisonRow: {
-      minHeight: 46,
+      minHeight: ms(42),
       flexDirection: "row",
       alignItems: "center",
-      paddingHorizontal: 12,
+      paddingHorizontal: ms(11),
       borderTopWidth: 1,
       borderTopColor: theme.border,
     },
     comparisonLabel: {
       flex: 1,
-      paddingVertical: 8,
+      paddingVertical: ms(7),
       ...typography.caption,
       color: theme.text,
     },
     comparisonCell: {
-      width: 78,
+      width: ms(73),
       alignItems: "center",
       justifyContent: "center",
     },
     comparisonValue: {
-      width: 78,
+      width: ms(73),
       textAlign: "center",
       ...typography.caption,
       color: theme.textSecondary,
       fontWeight: "700",
     },
     currentPlanNotice: {
-      minHeight: 44,
+      minHeight: ms(42),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
@@ -828,13 +829,13 @@ const createStyles = (theme: AppTheme) =>
       fontWeight: "800",
     },
     planAction: {
-      minHeight: 44,
+      minHeight: ms(42),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: spacing.xs,
       borderRadius: radius.md,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
     },
     planActionText: {
       ...typography.labelSmall,
@@ -843,7 +844,7 @@ const createStyles = (theme: AppTheme) =>
     },
     packagesSection: { gap: spacing.sm,paddingTop: spacing.md },
     loadingRow: {
-      minHeight: 84,
+      minHeight: ms(76),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
@@ -852,9 +853,9 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.inputBackground,
     },
     loadingText: { ...typography.caption, color: theme.textMuted },
-    packageList: { gap: 10 },
+    packageList: { gap: ms(9) },
     secondaryAction: {
-      minHeight: 56,
+      minHeight: ms(50),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",

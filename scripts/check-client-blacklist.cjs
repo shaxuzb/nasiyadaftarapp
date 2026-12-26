@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+// Sizes in styles are wrapped in ms() (scaled to the screen): compare the drawn numbers.
+{ const read = fs.readFileSync; fs.readFileSync = (...args) => { const out = read(...args); return typeof out === "string" ? out.replace(/\bms\((\d+(?:\.\d+)?)\)/g, "$1") : out; }; }
 const vm = require("node:vm");
 const ts = require("typescript");
 

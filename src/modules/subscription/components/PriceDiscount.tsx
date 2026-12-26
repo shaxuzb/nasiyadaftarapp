@@ -21,6 +21,7 @@ import {
   getPriceDiscount,
   type DiscountablePrice,
 } from "../utils/discount";
+import { ms } from "../../../theme/scale";
 
 /**
  * The price before the discount, struck through. It is quieter than the
@@ -150,8 +151,8 @@ const layout = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    columnGap: 6,
-    rowGap: 2,
+    columnGap: ms(6),
+    rowGap: ms(2),
   },
 });
 
@@ -159,23 +160,23 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     oldPrice: {
       color: theme.textMuted,
-      fontSize: 12,
-      lineHeight: 16,
+      fontSize: ms(12),
+      lineHeight: ms(16),
       fontWeight: "600",
       fontVariant: ["tabular-nums"],
       textDecorationLine: "line-through",
     },
     badge: {
       flexShrink: 0,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
+      paddingHorizontal: ms(6),
+      paddingVertical: ms(2),
       borderRadius: radius.full,
       backgroundColor: theme.paymentBg,
     },
     badgeText: {
       color: theme.paymentColor,
-      fontSize: 11,
-      lineHeight: 14,
+      fontSize: ms(12),
+      lineHeight: ms(16),
       fontWeight: "800",
       fontVariant: ["tabular-nums"],
     },

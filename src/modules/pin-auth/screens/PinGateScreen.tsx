@@ -1,17 +1,21 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "expo-haptics";
 import {
   ActivityIndicator,
   Animated,
+  Image,
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PressableScale } from "../../../components/motion";
 import { useTheme } from "../../../hooks/useTheme";
+import { useAppIcon } from "../../app-icon/appIconStore";
 import { AppTheme } from "../../../types";
 import { radius, spacing, typography } from "../../../theme";
 import { useAppLock } from "../context/AppLockContext";
@@ -22,6 +26,7 @@ import {
   formatLockoutCountdown,
   getLockoutSeconds,
 } from "../utils/pinLockout";
+import { ms } from "../../../theme/scale";
 
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
 const wait = (duration: number) =>
@@ -29,7 +34,11 @@ const wait = (duration: number) =>
 
 export function PinGateScreen() {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { height } = useWindowDimensions();
+  // A short phone gets smaller keys, so nothing is pushed off the screen.
+  const keySize = height < 720 ? 62 : 76;
+  const styles = useMemo(() => createStyles(theme, keySize), [keySize, theme]);
+  const { image: appIcon } = useAppIcon();
   const { t } = useTranslation();
   const {
     setupRequired,
@@ -297,40 +306,32 @@ export function PinGateScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <View style={styles.content}>
-        <Animated.View
-          style={[
-            styles.icon,
-            { backgroundColor: theme.primaryLight },
-            { transform: [{ scale: success }] },
-          ]}
-        >
-          <Ionicons
-            name={
-              passed
-                ? "checkmark"
-                : setupRequired
-                  ? "key-outline"
-                  : "lock-closed-outline"
-            }
-            size={28}
-            color={passed ? theme.successColor : theme.primary}
-          />
-        </Animated.View>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.description}>{description}</Text>
         {setupRequired ? (
           <View style={styles.progress}>
             <View
-              style={[styles.progressBar, { backgroundColor: theme.primary }]}
+              style={[styles.progressBar, { backgroundColor: theme.primaryFill }]}
             />
             <View
               style={[
                 styles.progressBar,
-                { backgroundColor: confirming ? theme.primary : theme.border },
+                { backgroundColor: confirming ? theme.primaryFill : theme.border },
               ]}
             />
           </View>
-        ) : null}
+        ) : (
+          <Animated.View
+            style={[styles.icon, { transform: [{ scale: success }] }]}
+          >
+            <Image source={appIcon} style={styles.appIcon} />
+            {passed ? (
+              <View style={styles.passedMark}>
+                <Ionicons name="checkmark" size={18} color="#FFFFFF" />
+              </View>
+            ) : null}
+          </Animated.View>
+        )}
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.description}>{description}</Text>
         <Animated.View
           style={[styles.dots, { transform: [{ translateX: shake }] }]}
         >
@@ -341,9 +342,11 @@ export function PinGateScreen() {
                 styles.dot,
                 {
                   borderColor:
-                    message && !passed ? theme.dangerColor : theme.primary,
+                    message && !passed ? theme.dangerColor : theme.textMuted,
                 },
                 index < value.length && {
+                  borderColor:
+                    message && !passed ? theme.dangerColor : theme.primary,
                   backgroundColor:
                     message && !passed ? theme.dangerColor : theme.primary,
                 },
@@ -375,44 +378,39 @@ export function PinGateScreen() {
             {DIGITS.map((digit, index) => {
               if (index === 9 && !setupRequired && biometricEnabled) {
                 return (
-                  <Pressable
+                  <PressableScale
                     key="biometric"
+                    scaleTo={0.92}
                     accessibilityRole="button"
                     accessibilityLabel={t("security.biometricLogin", { label: biometricLabel })}
                     onPress={() => void onBiometric()}
-                    style={({ pressed }) => [
-                      styles.key,
-                      styles.biometricKey,
-                      pressed && { backgroundColor: theme.primaryLight },
-                    ]}
+                    style={[styles.key, styles.biometricKey]}
                   >
                     <Ionicons
                       name={biometric?.icon ?? "finger-print-outline"}
-                      size={26}
+                      size={34}
                       color={theme.primary}
                     />
-                  </Pressable>
+                  </PressableScale>
                 );
               }
               return digit ? (
-                <Pressable
+                <PressableScale
                   key={digit}
+                  scaleTo={0.92}
                   accessibilityRole="button"
                   accessibilityLabel={digit === "back" ? t("security.deleteDigit") : digit}
                   onPress={() => press(digit)}
-                  style={({ pressed }) => [
-                    styles.key,
-                    pressed && { backgroundColor: theme.primaryLight },
-                  ]}
+                  style={[styles.key, digit !== "back" && styles.digitKey]}
                 >
                   <Text style={styles.keyText}>
                     {digit === "back" ? (
-                      <Ionicons name="backspace-outline" size={28} />
+                      <Ionicons name="backspace-outline" size={28} color={theme.textSecondary} />
                     ) : (
                       digit
                     )}
                   </Text>
-                </Pressable>
+                </PressableScale>
               ) : (
                 <View key={`empty-${index}`} style={styles.key} />
               );
@@ -429,11 +427,6 @@ export function PinGateScreen() {
               pressed && styles.pressed,
             ]}
           >
-            <Ionicons
-              name="help-circle-outline"
-              size={16}
-              color={theme.textSecondary}
-            />
             <Text style={styles.forgotText}>{t("security.forgotPinTitle")}</Text>
           </Pressable>
         ) : null}
@@ -442,25 +435,33 @@ export function PinGateScreen() {
   );
 }
 
-const createStyles = (theme: AppTheme) =>
+const createStyles = (theme: AppTheme, keySize: number) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.background },
     content: { flex: 1, alignItems: "center", padding: spacing.lg },
-    icon: {
-      width: 64,
-      height: 64,
-      borderRadius: 20,
+    icon: { marginTop: keySize < 70 ? spacing.sm : spacing.xl },
+    appIcon: { width: ms(79), height: ms(79), borderRadius: ms(22) },
+    passedMark: {
+      position: "absolute",
+      right: -8,
+      bottom: -8,
+      width: ms(30),
+      height: ms(30),
       alignItems: "center",
       justifyContent: "center",
-      marginTop: spacing.xxl,
+      borderRadius: ms(16),
+      borderWidth: 3,
+      borderColor: theme.background,
+      backgroundColor: theme.paymentFill,
     },
     title: {
       ...typography.headingLarge,
       color: theme.text,
       textAlign: "center",
-      marginTop: spacing.md,
-      fontSize: 25,
-      lineHeight: 32,
+      marginTop: ms(19),
+      fontSize: ms(26),
+      lineHeight: ms(33),
+      fontWeight: "800",
     },
     description: {
       ...typography.bodySmall,
@@ -468,37 +469,38 @@ const createStyles = (theme: AppTheme) =>
       textAlign: "center",
       maxWidth: 320,
       marginTop: spacing.xs,
-      fontSize: 16,
-      lineHeight: 22,
+      fontSize: ms(16),
+      lineHeight: ms(22),
     },
-    progress: { flexDirection: "row", gap: 6, marginTop: spacing.lg },
-    progressBar: { width: 32, height: 4, borderRadius: 4 },
+    progress: { flexDirection: "row", gap: ms(6), marginTop: spacing.sm, marginBottom: keySize < 70 ? 0 : spacing.lg },
+    progressBar: { width: ms(38), height: 5, borderRadius: 3 },
     dots: {
       flexDirection: "row",
-      gap: 16,
-      marginTop: spacing.xl,
-      minHeight: 20,
+      gap: ms(16),
+      marginTop: keySize < 70 ? spacing.lg : spacing.xl,
+      minHeight: ms(20),
     },
-    dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.75 },
+    dot: { width: ms(18), height: ms(18), borderRadius: ms(9), borderWidth: 2 },
     message: {
       ...typography.caption,
       textAlign: "center",
       marginTop: spacing.md,
-      fontSize: 15,
-      lineHeight: 20,
+      fontSize: ms(15),
+      lineHeight: ms(20),
     },
-    messageSpacer: { height: 28 },
+    messageSpacer: { height: ms(28) },
     keypad: {
-      width: 300,
+      width: keySize * 3 + 72,
       marginTop: "auto",
       flexDirection: "row",
       flexWrap: "wrap",
-      justifyContent: "center",
+      justifyContent: "space-between",
+      rowGap: ms(11),
       paddingBottom: spacing.md,
     },
     loadingPanel: {
-      height: 262,
-      width: 300,
+      height: keySize * 4 + 36,
+      width: ms(282),
       marginTop: "auto",
       alignItems: "center",
       justifyContent: "center",
@@ -507,32 +509,34 @@ const createStyles = (theme: AppTheme) =>
     loadingText: {
       ...typography.caption,
       color: theme.textSecondary,
-      fontSize: 15,
-      lineHeight: 20,
+      fontSize: ms(15),
+      lineHeight: ms(20),
     },
     key: {
-      width: "33.33%",
-      height: 74,
+      width: keySize,
+      height: keySize,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 18,
+      borderRadius: keySize / 2,
     },
+    digitKey: { backgroundColor: theme.surface, boxShadow: theme.cardShadow },
     biometricKey: { backgroundColor: theme.primaryLight },
-    keyText: { color: theme.text, fontSize: 30, fontWeight: "700" },
+    keyText: { color: theme.text, fontSize: ms(29), fontWeight: "500" },
     pressed: { opacity: 0.72 },
     forgotButton: {
-      minHeight: 38,
+      minHeight: ms(42),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
+      gap: ms(6),
       paddingHorizontal: spacing.md,
       borderRadius: radius.md,
     },
     forgotText: {
-      ...typography.caption,
-      color: theme.textSecondary,
-      fontSize: 14,
-      lineHeight: 20,
+      ...typography.label,
+      color: theme.primary,
+      fontSize: ms(15),
+      lineHeight: ms(20),
+      fontWeight: "700",
     },
   });

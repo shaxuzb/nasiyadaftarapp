@@ -16,9 +16,11 @@ const code = ts.transpileModule(source, {
 
 let request;
 let requestCount = 0;
+let debtorsAnswer;
 const apiClient = {
   get: async (url, config) => {
     request = { url, config };
+    if (url === "/reports/debtors") return debtorsAnswer();
     requestCount += 1;
     return {
       data:
@@ -68,6 +70,8 @@ vm.runInNewContext(code, {
     if (name === "expo-file-system")
       return { File: class {}, Paths: { cache: "cache" } };
     if (name === "expo-sharing") return {};
+    if (name === "../utils/debtorsPage")
+      return { DEBTORS_PAGE_SIZE: 50, readDebtorsPage: (...args) => args };
     return {};
   },
   console,
@@ -108,6 +112,16 @@ vm.runInNewContext(code, {
   assert.equal(wrappedReport.totalDebt, 100000);
   assert.equal(wrappedReport.remainingBalance, 75000);
   assert.equal(wrappedReport.topDebtors[0].phoneNumber, "");
+
+  /* The paged list of debtors. */
+  debtorsAnswer = async () => ({ data: "body" });
+  const page = await moduleExports.getReportDebtors("overdue", 3);
+  assert.deepEqual({ ...request.config.params }, { type: "overdue", page: 3, pageSize: 50 });
+  assert.deepEqual([...page], ["body", "overdue", 3]);
+  debtorsAnswer = async () => { throw { response: { status: 404 } }; };
+  assert.equal(await moduleExports.getReportDebtors("top", 1), null, "A server without the list: null, not an error");
+  debtorsAnswer = async () => { throw { response: { status: 500 } }; };
+  await assert.rejects(async () => { try { await moduleExports.getReportDebtors("top", 1); } catch (error) { throw new Error(String(error.response.status)); } }, /500/);
   console.log("Reports new response parsing passed");
 })().catch((error) => {
   console.error(error);
@@ -115,6 +129,8 @@ vm.runInNewContext(code, {
 });
 
 const screenSource = fs.readFileSync("src/screens/ReportsScreen.tsx", "utf8");
-assert.match(screenSource, /<FlatList<ReportTopDebtor>/, "A single virtualized reports list");
+assert.match(screenSource, /<FlatList<Debtor>/, "A single virtualized reports list");
 assert.doesNotMatch(screenSource, /<ScrollView/, "Do not nest FlatList within ScrollView");
-assert.match(screenSource, /\[10, 30, 50\] as const/, "Three supported list sizes");
+assert.match(screenSource, /useState<DebtorType>\("top"\)/, "Opens on the biggest debtors");
+assert.match(screenSource, /onEndReached=\{loadMore\}/, "The next page loads while scrolling");
+assert.match(screenSource, /list\.unavailable\s*\? data\.topDebtors/, "A server without the list: the report's own debtors");

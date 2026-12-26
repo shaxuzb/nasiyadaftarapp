@@ -27,7 +27,7 @@ assert.match(queries, /createClient\(\{ \.\.\.request, uuid \}\)/, "A new custom
 assert.match(queries, /if \(!isUnreachableWrite\(error\)[^)]*\) throw error;\s*return queue\(\);/, "Only an unreachable server queues a customer");
 assert.match(queries, /if \(shouldQueueRightAway\(\) && user && organizationId !== null\) return queue\(\);/, "Known down: queued at once, no timeout");
 assert.match(sheet, /if \(customerId < 0 \|\| shouldQueueRightAway\(\)\)/, "Known down: a debt or payment is queued at once");
-assert.match(sheet, /createClientTransaction\(customerId, \{ \.\.\.request, uuid \}\)/, "A debt or payment carries its uuid");
+assert.match(sheet, /createClientTransaction\(customerId, \{ \.\.\.request, uuid(, \.\.\.payoff)? \}\)/, "A debt or payment carries its uuid");
 assert.match(sheet, /if \(!isUnreachableWrite\(error\)\) throw error;\s*await queue\(\);/, "Only an unreachable server queues a debt or payment");
 
 // The backend contract.

@@ -1,4 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { isLive, readChanges } from "./liveChanges";
 import { queryKeys, type QueryScope } from "./queryKeys";
 
 export type ClientInvalidationEvent =
@@ -54,12 +55,25 @@ function getClientDependentTabKeys(scope: QueryScope): QueryKey[] {
   return [["reports", scope], queryKeys.clientSmsRecipientsRoot(scope)];
 }
 
+/** Marks the reports and the SMS list only; see getClientDependentTabKeys. */
+export async function invalidateClientDependentTabs(queryClient: QueryClient, scope: QueryScope): Promise<void> {
+  await Promise.all(
+    getClientDependentTabKeys(scope).map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey, refetchType: "none" }),
+    ),
+  );
+}
+
 export async function invalidateClientDomain(
   queryClient: QueryClient,
   scope: QueryScope,
   event: ClientInvalidationEvent,
   clientId?: number,
 ): Promise<void> {
+  // With the live connection up, only the rows this write changed are read,
+  // not the whole list again. "refresh" (pulled down by hand) reads it all.
+  if (event !== "refresh" && isLive() && (await readChanges(scope))) return;
+
   const keys = getClientInvalidationKeys(scope, event, clientId);
   const markOnly = new Set(getClientDependentTabKeys(scope).map((key) => JSON.stringify(key)));
   await Promise.all(

@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,6 +20,7 @@ import { radius, spacing, typography } from "../../theme";
 import { AppTheme } from "../../types";
 import { parseDateOnly } from "../../utils/dateOnly";
 import type { SheetRenderProps } from "../types";
+import { ms } from "../../theme/scale";
 
 /**
  * Where a customer is blacklisted: each organization, the day it happened and
@@ -243,19 +244,19 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.sm,
     },
     iconWrap: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 14,
+      borderRadius: ms(14),
       backgroundColor: theme.debtBg,
     },
-    titleCopy: { flex: 1, gap: 2 },
+    titleCopy: { flex: 1, gap: ms(2) },
     title: { ...typography.headingMedium, color: theme.text },
     subtitle: { ...typography.caption, color: theme.textSecondary },
     closeButton: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
@@ -275,7 +276,7 @@ const createStyles = (theme: AppTheme) =>
     list: { gap: spacing.sm },
     // Tall enough that the sheet does not jump when the list arrives.
     state: {
-      minHeight: 140,
+      minHeight: ms(126),
       alignItems: "center",
       justifyContent: "center",
       gap: spacing.sm,
@@ -287,7 +288,7 @@ const createStyles = (theme: AppTheme) =>
       textAlign: "center",
     },
     retry: {
-      minHeight: 40,
+      minHeight: ms(40),
       justifyContent: "center",
       paddingHorizontal: spacing.md,
       borderRadius: radius.full,
@@ -313,11 +314,11 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.sm,
     },
     cardIcon: {
-      width: 34,
-      height: 34,
+      width: ms(32),
+      height: ms(32),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 11,
+      borderRadius: ms(11),
       backgroundColor: theme.primaryLight,
     },
     cardTitle: {
@@ -329,14 +330,14 @@ const createStyles = (theme: AppTheme) =>
     ownChip: {
       flexShrink: 0,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 3,
+      paddingVertical: ms(3),
       borderRadius: radius.full,
       backgroundColor: theme.primaryLight,
     },
     ownChipText: {
       color: theme.primary,
-      fontSize: 11,
-      lineHeight: 14,
+      fontSize: ms(12),
+      lineHeight: ms(16),
       fontWeight: "700",
     },
     detailRow: {

@@ -1,28 +1,17 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Ionicons } from "@expo/vector-icons";
 
 import { useBottomSheet, useIsBottomSheetOpen } from "../../../bottom-sheet";
 import { useTranslation } from "../../../i18n";
 import { hapticTap } from "../../../utils/haptics";
 import { useAiAvailability } from "../backend/useAiAvailability";
-import { isAssistantConfigured } from "../config";
-import { AI_COLORS } from "./AiVisuals";
-import { getLiveMode, setLiveMode, useLiveMode } from "../live/liveAssistantStore";
+import { AI_COLORS, AiBars } from "./AiVisuals";
 
 const SIZE = 52;
 const EDGE = 14;
@@ -46,8 +35,9 @@ let saved: Saved = { side: "right", ratio: -1 };
 let loaded = false;
 
 /**
- * The assistant, on every screen. Drag it anywhere between the header and the
- * tab bar; let go and it settles on the nearer side. Everything moves on the
+ * Quick voice action, on every screen: one tap and it listens, then writes a
+ * debt or payment, or adds the customer that was named. Drag it anywhere
+ * between the header and the tab bar; let go and it settles on the nearer side. Everything moves on the
  * UI thread: dragging does not re-render React.
  */
 export const AiAssistantFab = memo(function AiAssistantFab() {
@@ -70,12 +60,7 @@ export const AiAssistantFab = memo(function AiAssistantFab() {
   // Out of the way while the assistant (or any sheet) is open, and while typing.
   const sheetOpen = useIsBottomSheetOpen();
   const hidden = keyboardVisible || sheetOpen;
-  // A live talk tucked away: the button breathes and brings it back.
-  const live = useLiveMode() === "minimized";
-  const ring = useSharedValue(0);
-  // The chat needs the demo key; without it the button goes straight to
-  // speaking a debt or payment, which the backend understands.
-  const chat = isAssistantConfigured();
+  // Speech is understood by the backend: the button is there when it is on.
   const { voice } = useAiAvailability();
 
   const bounds = useMemo(() => {
@@ -141,22 +126,10 @@ export const AiAssistantFab = memo(function AiAssistantFab() {
     visible.value = withTiming(hidden ? 0 : 1, { duration: hidden ? 120 : 200 });
   }, [hidden, visible]);
 
-  useEffect(() => {
-    if (!live) {
-      cancelAnimation(ring);
-      ring.value = 0;
-      return;
-    }
-    ring.value = 0;
-    ring.value = withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad) }), -1, false);
-  }, [live, ring]);
-
   const open = useCallback(() => {
     hapticTap();
-    if (getLiveMode() !== "off") setLiveMode("open");
-    else if (chat) openSheet("aiAssistant", {});
-    else openSheet("voiceEntry", {});
-  }, [chat, openSheet]);
+    openSheet("voiceEntry", {});
+  }, [openSheet]);
 
   const remember = useCallback(
     (side: Saved["side"], targetY: number) => {
@@ -227,12 +200,7 @@ export const AiAssistantFab = memo(function AiAssistantFab() {
     ],
   }));
 
-  const ringStyle = useAnimatedStyle(() => ({
-    opacity: ring.value === 0 ? 0 : 0.7 * (1 - ring.value),
-    transform: [{ scale: 1 + 0.55 * ring.value }],
-  }));
-
-  if (!chat && !voice) return null;
+  if (!voice) return null;
 
   return (
     <View
@@ -245,16 +213,14 @@ export const AiAssistantFab = memo(function AiAssistantFab() {
           <Animated.View
             accessible
             accessibilityRole="button"
-            accessibilityLabel={t(live ? "ai.live.resume" : "ai.sheet.title")}
+            accessibilityLabel={t("ai.entry.open")}
             accessibilityHint={t("ai.fab.hint")}
             accessibilityActions={[{ name: "activate" }]}
             onAccessibilityAction={open}
             pointerEvents={hidden ? "none" : "auto"}
-            style={[styles.fab, live && styles.fabLive, style]}
+            style={[styles.fab, style]}
           >
-            {live ? <Animated.View pointerEvents="none" style={[styles.ring, ringStyle]} /> : null}
-            <Ionicons name={live ? "mic" : "sparkles"} size={23} color={AI_COLORS.cyan} />
-            {live ? <View pointerEvents="none" style={styles.liveDot} /> : null}
+            <AiBars size={40} />
           </Animated.View>
         </GestureDetector>
       ) : null}
@@ -278,25 +244,5 @@ const styles = StyleSheet.create({
     boxShadow: "0px 6px 16px rgba(9, 24, 51, 0.32)",
     zIndex: 50,
     elevation: 8,
-  },
-  fabLive: { borderColor: AI_COLORS.cyan, borderWidth: 1.5 },
-  ring: {
-    position: "absolute",
-    width: SIZE,
-    height: SIZE,
-    borderRadius: SIZE / 2,
-    borderWidth: 2,
-    borderColor: AI_COLORS.cyan,
-  },
-  liveDot: {
-    position: "absolute",
-    top: 3,
-    right: 3,
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    backgroundColor: "#22C55E",
-    borderWidth: 2,
-    borderColor: AI_COLORS.navy,
   },
 });

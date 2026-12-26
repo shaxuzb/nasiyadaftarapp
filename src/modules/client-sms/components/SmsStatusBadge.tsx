@@ -1,9 +1,10 @@
 import React, { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "../../../hooks/useTheme";
 import { useTranslation } from "../../../i18n";
 import { getSmsStatusAppearance } from "../utils/smsStatusPresentation";
+import { ms } from "../../../theme/scale";
 
 /** Reusable, compact status indicator. Does not affect recipient eligibility. */
 export const SmsStatusBadge = memo(function SmsStatusBadge({ status }: {
@@ -26,6 +27,6 @@ export const SmsStatusBadge = memo(function SmsStatusBadge({ status }: {
 });
 const styles = StyleSheet.create({
   badge: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start",
-    gap: 4, borderRadius: 7, paddingHorizontal: 7, minHeight: 21 },
-  label: { fontSize: 10, lineHeight: 15, fontWeight: "700" },
+    gap: ms(4), borderRadius: ms(7), paddingHorizontal: ms(6), minHeight: ms(21) },
+  label: { fontSize: ms(12), lineHeight: ms(16), fontWeight: "700" },
 });

@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useTheme } from "../../../hooks/useTheme";
 import {
@@ -12,6 +12,7 @@ import { radius, spacing, typography } from "../../../theme";
 import type { AppTheme } from "../../../types";
 import { getPaymentCopy } from "../i18n/paymentCopy";
 import type { PaymentOrder } from "../types";
+import { ms } from "../../../theme/scale";
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   const theme = useTheme();
@@ -96,16 +97,16 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     hero: {
       alignItems: "center",
-      gap: 5,
+      gap: ms(5),
       paddingVertical: spacing.sm,
     },
     icon: {
-      width: 54,
-      height: 54,
-      borderRadius: 27,
+      width: ms(51),
+      height: ms(51),
+      borderRadius: ms(27),
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 3,
+      marginBottom: ms(3),
     },
     productName: {
       ...typography.headingMedium,
@@ -113,8 +114,8 @@ const createStyles = (theme: AppTheme) =>
       textAlign: "center",
     },
     amount: {
-      fontSize: 26,
-      lineHeight: 32,
+      fontSize: ms(26),
+      lineHeight: ms(32),
       fontWeight: "800",
       fontVariant: ["tabular-nums"],
     },
@@ -131,7 +132,7 @@ const createStyles = (theme: AppTheme) =>
       borderRadius: radius.lg,
     },
     row: {
-      minHeight: 46,
+      minHeight: ms(42),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",

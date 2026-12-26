@@ -6,6 +6,7 @@ import {
 } from "./sheets/TransactionSheet";
 import { TransactionDetailSheet } from "./sheets/TransactionDetailSheet";
 import { LanguageSheet } from "./sheets/LanguageSheet";
+import { AppIconSheet } from "../modules/app-icon/AppIconSheet";
 import { OrganizationProfileSheet } from "./sheets/OrganizationProfileSheet";
 import { PaymentCheckoutSheet } from "./sheets/PaymentCheckoutSheet";
 import { PaymentStatusSheet } from "./sheets/PaymentStatusSheet";
@@ -16,7 +17,6 @@ import { LegalSheet } from "./sheets/LegalSheet";
 import { DatePickerSheet } from "./sheets/DatePickerSheet";
 import { BlacklistOrganizationsSheet } from "./sheets/BlacklistOrganizationsSheet";
 import { OrganizationCurrencySheet } from "./sheets/OrganizationCurrencySheet";
-import { AiAssistantSheet } from "../modules/ai-assistant/components/AiAssistantSheet";
 import { UnsentRecordsSheet } from "../modules/offline/components/UnsentRecordsSheet";
 import { CustomerInsightSheet } from "../modules/clients/components/CustomerInsightSheet";
 import { VoiceEntrySheet } from "../modules/ai-assistant/components/VoiceEntrySheet";
@@ -63,6 +63,11 @@ export const sheetRegistry: SheetRegistry = {
     enableDynamicSizing: true,
     enablePanDownToClose: true,
     dismissKeyboardOnOpen: false,
+  },
+  appIcon: {
+    component: AppIconSheet,
+    enableDynamicSizing: true,
+    enablePanDownToClose: true,
   },
   organizationProfile: {
     component: OrganizationProfileSheet,
@@ -122,13 +127,6 @@ export const sheetRegistry: SheetRegistry = {
   organizationCurrency: {
     component: OrganizationCurrencySheet,
     enableDynamicSizing: true,
-    enablePanDownToClose: true,
-  },
-  aiAssistant: {
-    component: AiAssistantSheet,
-    // A chat: a fixed height the messages scroll in, not as tall as they are.
-    snapPoints: ["88%"],
-    keyboardHandling: "self",
     enablePanDownToClose: true,
   },
 };

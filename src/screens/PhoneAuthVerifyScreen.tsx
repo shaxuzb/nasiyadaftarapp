@@ -13,10 +13,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useIsFocused } from "@react-navigation/native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
+import { Appear } from "../components/motion";
 import { LanguageSelectorButton } from "../components/LanguageSelectorButton";
 import { OtpInput, OtpInputHandle } from "../components/OtpInput";
 import { PrimaryButton } from "../components/PrimaryButton";
@@ -36,6 +37,7 @@ import {
 import { useTheme } from "../hooks/useTheme";
 import { maskPhoneForDisplay } from "../modules/phone/utils/phoneNumber";
 import { spacing, typography } from "../theme";
+import { ms } from "../theme/scale";
 
 const OTP_LENGTH = 6;
 
@@ -74,6 +76,8 @@ export function PhoneAuthVerifyScreen({
   );
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
+  // Why the last code was refused; gone as soon as another is typed.
+  const [codeError, setCodeError] = useState<string | null>(null);
 
   const canVerify = useMemo(() => code.trim().length === OTP_LENGTH, [code]);
   const canResend = secondsLeft <= 0;
@@ -92,6 +96,7 @@ export function PhoneAuthVerifyScreen({
     if (value.length < OTP_LENGTH) {
       lastSubmittedCodeRef.current = null;
     }
+    if (value) setCodeError(null);
     setCode(value);
   }, []);
 
@@ -129,6 +134,7 @@ export function PhoneAuthVerifyScreen({
     setResending(true);
     lastSubmittedCodeRef.current = null;
     setCode("");
+    setCodeError(null);
 
     try {
       await restartListening();
@@ -169,10 +175,7 @@ export function PhoneAuthVerifyScreen({
         forgetCodeRequest("login", phoneNumber);
         showToast(t("auth.phoneAuth.success"), "success");
       } catch (error) {
-        showToast(
-          getLocalizedApiErrorMessage(error, "auth.smsVerify.expiredCode", t),
-          "error",
-        );
+        setCodeError(getLocalizedApiErrorMessage(error, "auth.smsVerify.expiredCode", t));
         resetOtpInput();
       } finally {
         verifyingRef.current = false;
@@ -216,7 +219,7 @@ export function PhoneAuthVerifyScreen({
           <View style={styles.topBar}>
             <TouchableOpacity
               onPress={onGoBack}
-              style={styles.backButton}
+              style={[styles.backButton, { backgroundColor: theme.surface }]}
               accessibilityRole="button"
               accessibilityLabel={t("common.back")}
             >
@@ -225,35 +228,37 @@ export function PhoneAuthVerifyScreen({
             <LanguageSelectorButton />
           </View>
 
-          <View style={styles.headerWrap}>
-            <View
-              style={[styles.logoWrap, { backgroundColor: theme.primaryLight }]}
-            >
-              <Ionicons
-                name="chatbox-ellipses-outline"
-                size={28}
-                color={theme.primary}
-              />
-            </View>
-            <Text style={[styles.title, { color: theme.text }]}>
+          <Appear style={styles.body}>
+            <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
               {t("auth.smsVerify.title")}
             </Text>
             <Text style={[styles.desc, { color: theme.textSecondary }]}>
               {t("auth.smsVerify.sentTo", { phone: phoneMaskedValue })}
             </Text>
-          </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={onGoBack}
+              style={styles.changeNumber}
+            >
+              <Text style={[styles.link, { color: theme.primary }]}>
+                {t("auth.changeNumber")}
+              </Text>
+            </TouchableOpacity>
 
-          <View style={styles.form}>
-            <Text style={[styles.codeLabel, { color: theme.textSecondary }]}>
-              {t("auth.smsVerify.codeLabel")}
-            </Text>
             <OtpInput
               ref={otpInputRef}
               value={code}
               onChange={handleCodeChange}
               length={OTP_LENGTH}
               autoFocus
+              invalid={codeError !== null}
             />
+            {codeError ? (
+              <View style={styles.errorRow} accessibilityLiveRegion="polite">
+                <Ionicons name="alert-circle-outline" size={20} color={theme.dangerColor} />
+                <Text style={[styles.errorText, { color: theme.dangerColor }]}>{codeError}</Text>
+              </View>
+            ) : null}
 
             <PrimaryButton
               label={t("auth.smsVerify.verifyAction")}
@@ -289,7 +294,7 @@ export function PhoneAuthVerifyScreen({
                 </Text>
               )}
             </TouchableOpacity>
-          </View>
+          </Appear>
         </View>
       </KeyboardAvoidingView>
     </ScreenContainer>
@@ -300,53 +305,35 @@ const styles = StyleSheet.create({
   screenInner: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: ms(18),
     paddingTop: spacing.sm,
     paddingBottom: spacing.xl,
-    justifyContent: "center",
   },
-  keyboardWrap: { flex: 1, justifyContent: "center" },
+  keyboardWrap: { flex: 1 },
   wrapper: { width: "100%", maxWidth: 520, alignSelf: "center" },
   topBar: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: ms(41),
+    height: ms(41),
+    borderRadius: ms(14),
     alignItems: "center",
     justifyContent: "center",
   },
-  headerWrap: {
-    alignItems: "center",
-    marginBottom: spacing.lg,
-  },
-  logoWrap: {
-    width: 58,
-    height: 58,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.md,
-  },
-  title: { ...typography.displayMedium, textAlign: "center" },
-  desc: {
-    ...typography.bodyMedium,
-    textAlign: "center",
-    marginTop: spacing.xs,
-  },
-  form: { width: "100%" },
-  codeLabel: { ...typography.label, marginBottom: spacing.xs },
-  verifyButton: { marginTop: spacing.sm },
+  body: { width: "100%", marginTop: ms(23) },
+  title: { ...typography.displayMedium, fontWeight: "800" },
+  desc: { ...typography.bodyMedium, marginTop: spacing.sm, fontSize: ms(16), lineHeight: ms(22) },
+  changeNumber: { alignSelf: "flex-start", minHeight: ms(42), justifyContent: "center", marginBottom: ms(9) },
+  link: { ...typography.label, fontSize: ms(15), lineHeight: ms(20), fontWeight: "700" },
+  errorRow: { flexDirection: "row", alignItems: "center", gap: ms(7), marginTop: ms(12) },
+  errorText: { flex: 1, fontSize: ms(15), lineHeight: ms(20), fontWeight: "700" },
+  verifyButton: { marginTop: ms(16), minHeight: ms(50) },
   resendButton: {
     alignItems: "center",
-    minHeight: 44,
+    minHeight: ms(42),
     justifyContent: "center",
   },
 });

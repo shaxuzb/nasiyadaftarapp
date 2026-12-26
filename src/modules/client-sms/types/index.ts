@@ -129,10 +129,14 @@ export interface AutoReminderSettings {
   minBalance: number;
   minIntervalDays: number;
   lastRunDate: string | null;
+  /** SMS to a customer whose debt a payment closed. Unset: the server has no such setting yet. */
+  paidOffEnabled?: boolean;
 }
 
 export interface UpdateAutoReminderPayload {
   enabled: boolean;
   intervalDays: number;
   minBalance: number;
+  /** Left out, the server keeps what it has. */
+  paidOffEnabled?: boolean;
 }

@@ -8,17 +8,19 @@ import { getOrganizationNameError } from "../modules/organization/utils/organiza
 import React, { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Appear, PressableScale } from "../components/motion";
 import { useAccountSecurity } from "../modules/account/context/AccountSecurityContext";
 import { hasVerifiedPhone } from "../modules/account/utils/accountStatus";
 import { useAuth } from "../context/AuthContext";
@@ -39,6 +41,9 @@ import {
   getAppLinkTitle,
 } from "../modules/support/utils/appLinkPresentation";
 import { getClientSmsCapabilities } from "../modules/client-sms/utils/smsPermissions";
+import { useAiAvailability } from "../modules/ai-assistant/backend/useAiAvailability";
+import { AiMark } from "../modules/ai-assistant/components/AiVisuals";
+import { canChangeAppIcon, useAppIcon } from "../modules/app-icon/appIconStore";
 import { useAdminContact } from "../modules/support/hooks/useAdminContact";
 import { getHeaderAppLinks } from "../modules/support/utils/appLinks";
 import {
@@ -46,7 +51,7 @@ import {
   normalizePlanCode,
   type SubscriptionUpgradeReason,
 } from "../modules/subscription/utils/upgradeOptions";
-import { getSubscriptionPeriod } from "../modules/subscription/utils/subscriptionPeriod";
+import { getPeriodShareLeft, getSubscriptionPeriod } from "../modules/subscription/utils/subscriptionPeriod";
 import { useOrganizationProfileUpdate } from "../modules/organization/hooks/useOrganizationProfileUpdate";
 import type { UpdateCurrentOrganizationRequest } from "../modules/organization/types";
 import { useBottomSheet } from "../bottom-sheet";
@@ -63,10 +68,15 @@ import { getSetupLanguage } from "../modules/setup/data/setupOptions";
 import { withUnsentWarning } from "../modules/offline/utils/unsentWarning";
 import { useNamedCurrencies } from "../modules/currency/hooks/useCurrencies";
 import { useOrganizationCurrencyCode } from "../modules/currency/hooks/useMoney";
+import { ms } from "../theme/scale";
+import { WEB_APP_HOST } from "../modules/web-app/webApp";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 
+
+/** The buttons on the dark shop card. */
+const HERO_TINT = "rgba(255, 255, 255, 0.12)";
 
 const THEME_OPTIONS: ReadonlyArray<{
   mode: ThemeMode;
@@ -82,13 +92,27 @@ const THEME_OPTIONS: ReadonlyArray<{
   { mode: "dark", labelKey: "profile.themeDark", icon: "moon-outline" },
 ];
 
+/**
+ * One stylesheet per theme, shared by the screen and every row: each row
+ * used to build the whole sheet again on every render.
+ */
+const stylesCache = new WeakMap<AppTheme, ReturnType<typeof createStyles>>();
+function stylesFor(theme: AppTheme) {
+  let styles = stylesCache.get(theme);
+  if (!styles) {
+    styles = createStyles(theme);
+    stylesCache.set(theme, styles);
+  }
+  return styles;
+}
+
 interface SectionTitleProps {
   title: string;
 }
 
 function SectionTitle({ title }: SectionTitleProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = stylesFor(theme);
 
   return (
     <View style={styles.sectionHeader}>
@@ -99,86 +123,82 @@ function SectionTitle({ title }: SectionTitleProps) {
 
 interface ProfileMenuRowProps {
   icon: IconName;
-  iconColor: string;
-  iconBackground: string;
   /** In the icon's place, when the row is better told by a picture: the
    * flag of the language in use. */
   leading?: React.ReactNode;
   title: string;
+  /** Read out only; the row itself stays one line. */
   description?: string;
+  /** The setting's current value, at the end of the row: "UZS". */
+  value?: string;
   onPress: () => void;
-  isLast?: boolean;
   loading?: boolean;
   badge?: string;
-  /** The setting's current value, at the end of the row: "UZS". */
-  trailing?: React.ReactNode;
+  danger?: boolean;
 }
 
+/** One line: what it is, its value now, and where it leads. */
 function ProfileMenuRow({
   icon,
-  iconColor,
-  iconBackground,
   title,
   description,
+  value,
   onPress,
-  isLast = false,
   loading = false,
   badge,
   leading,
-  trailing,
+  danger = false,
 }: ProfileMenuRowProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = stylesFor(theme);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={[title, value ?? badge].filter(Boolean).join(", ")}
       accessibilityHint={description}
       accessibilityState={{ disabled: loading, busy: loading }}
       disabled={loading}
       onPress={onPress}
       style={({ pressed }) => [
         styles.menuRow,
-        !isLast && styles.rowDivider,
         pressed && styles.pressed,
         loading && styles.disabled,
       ]}
     >
-      <View style={[styles.menuIcon, { backgroundColor: iconBackground }]}>
-        {leading ?? <Ionicons name={icon} size={20} color={iconColor} />}
+      <View style={styles.menuIcon}>
+        {leading ?? <Ionicons name={icon} size={22} color={danger ? theme.dangerColor : theme.primary} />}
       </View>
-      <View style={styles.menuCopy}>
-        <Text style={styles.menuTitle} numberOfLines={2}>
-          {title}
+      <Text style={[styles.menuTitle, danger && styles.menuTitleDanger]} numberOfLines={2}>
+        {title}
+      </Text>
+      {value ? (
+        <Text style={styles.menuValue} numberOfLines={1}>
+          {value}
         </Text>
-        {description ? (
-          <Text style={styles.menuDescription} numberOfLines={2}>
-            {description}
-          </Text>
-        ) : null}
-      </View>
-      <View style={styles.rowEnd}>
-        {badge ? <Text style={styles.proBadge}>{badge}</Text> : null}
-        {trailing}
-        {loading ? (
-          <ActivityIndicator size="small" color={theme.primary} />
-        ) : (
-          <Ionicons name="chevron-forward" size={20} color={theme.textMuted} />
-        )}
-      </View>
+      ) : null}
+      {badge ? <Text style={styles.menuBadge}>{badge}</Text> : null}
+      {loading ? (
+        <ActivityIndicator size="small" color={theme.primary} />
+      ) : (
+        <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+      )}
     </Pressable>
   );
 }
 
 export function SettingsScreen() {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = stylesFor(theme);
   const navigation = useNavigation<Navigation>();
   const { mode, setMode } = useThemeContext();
   const { locale, t } = useTranslation();
   const currentLanguage = getSetupLanguage(locale);
   const { openSheet } = useBottomSheet();
+  const appIcon = useAppIcon();
+  // The same quick voice action as the floating button.
+  const { voice: aiOffered } = useAiAvailability();
+  const openAi = useCallback(() => openSheet("voiceEntry", {}), [openSheet]);
   const { user, currentOrganization, logout, openOrganizationSelector, refreshOrganizations } =
     useAuth();
   // Staff see their work and their account here; the shop's settings, its
@@ -201,6 +221,10 @@ export function SettingsScreen() {
   const { isOpening: isOpeningAdmin, openAdminContact } = useAdminContact();
   const [upgradeReason, setUpgradeReason] =
     useState<SubscriptionUpgradeReason | null>(null);
+  // The plans sheet is built the first time it is asked for, then kept so it
+  // can slide away: not on every render of a screen that rarely opens it.
+  const upgradeOpened = React.useRef(false);
+  if (upgradeReason !== null) upgradeOpened.current = true;
   const subscriptionQuery = useCurrentSubscription();
   const subscription = subscriptionQuery.data ?? user?.subscription;
   const regionalCapabilities = useRegionalProductCapabilities();
@@ -245,28 +269,29 @@ export function SettingsScreen() {
           ? t("subscription.premiumPlan")
           : subscription.planName
     : null;
-  // "until 31 Oct · 2 days left", only for a plan that ends.
   const subscriptionPeriod = useMemo(
     () => getSubscriptionPeriod(subscription),
     [subscription],
   );
+  // Only for a plan that ends: the days left, and how much of the term that is.
+  const subscriptionLeft =
+    subscriptionPeriod.daysLeft === null
+      ? null
+      : subscriptionPeriod.ended
+        ? t("subscription.periodEnded")
+        : subscriptionPeriod.daysLeft === 0
+          ? t("subscription.endsToday")
+          : t("subscription.daysLeft", { count: subscriptionPeriod.daysLeft });
   const subscriptionUntil =
     subscriptionPeriod.endAt && !subscriptionPeriod.ended
-      ? [
-          t("subscription.validUntil", {
-            date: formatLocalizedDate(subscriptionPeriod.endAt, locale),
-          }),
-          subscriptionPeriod.endingSoon && subscriptionPeriod.daysLeft !== null
-            ? subscriptionPeriod.daysLeft === 0
-              ? t("subscription.endsToday")
-              : t("subscription.daysLeft", { count: subscriptionPeriod.daysLeft })
-            : null,
-        ]
-          .filter(Boolean)
-          .join(" · ")
+      ? t("subscription.validUntil", {
+          date: formatLocalizedDate(subscriptionPeriod.endAt, locale),
+        })
       : null;
+  const subscriptionShare = getPeriodShareLeft(subscriptionPeriod);
   const subscriptionMeta = subscription
     ? [
+        subscriptionUntil,
         subscription.sms.totalRemaining === null
           ? t("profile.unlimitedSms")
           : t("profile.smsRemaining", {
@@ -277,7 +302,9 @@ export function SettingsScreen() {
           : t("profile.organizationsCount", {
               count: subscription.maxOrganizations ?? 0,
             }),
-      ].join(" · ")
+      ]
+        .filter(Boolean)
+        .join(" · ")
     : null;
 
   const phoneVerified = hasVerifiedPhone(user);
@@ -438,367 +465,267 @@ export function SettingsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        <View style={styles.profileCard}>
+        <Appear style={styles.profileCard}>
           <View style={styles.organizationHeader}>
             <View
               style={styles.organizationAvatar}
               accessibilityLabel={t("profile.organizationAvatarLabel")}
             >
-              <Ionicons
-                name="business-outline"
-                size={27}
-                color={theme.primary}
-              />
+              <Ionicons name="storefront-outline" size={28} color="#FFFFFF" />
             </View>
             <View style={styles.organizationIdentity}>
-              <Text style={styles.organizationEyebrow}>
-                {t("profile.currentOrganization")}
-              </Text>
               <Text style={styles.profileName} numberOfLines={2}>
                 {currentOrganization?.name ||
                   t("profile.organizationNotSelected")}
               </Text>
-              {/* <View style={styles.organizationStatusRow}>
-                <View style={styles.organizationStatusDot} />
-                <Text style={styles.organizationStatusText}>
-                  {organizationStatusLabel}
+              {user?.fullName ? (
+                <Text style={styles.profileOwner} numberOfLines={1}>
+                  {user.fullName}
                 </Text>
-              </View> */}
-            </View>
-            {isOwner ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("profile.editOrganization")}
-              accessibilityHint={t("profile.editOrganizationHint")}
-              onPress={handleOrganizationEdit}
-              style={({ pressed }) => [
-                styles.organizationEdit,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Ionicons name="create-outline" size={21} color={theme.primary} />
-            </Pressable>
-            ) : null}
-          </View>
-
-          <View style={styles.organizationContactDetails}>
-            <View style={styles.organizationContactRow}>
-              <Ionicons name="call-outline" size={18} color={theme.primary} />
-              <View style={styles.organizationContactCopy}>
-                <Text style={styles.organizationContactLabel}>
-                  {t("profile.phone")}
-                </Text>
-                <Text selectable style={styles.organizationContactValue}>
-                  {user?.phoneNumber || t("profile.notLinked")}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.organizationContactDivider} />
-            <View style={styles.organizationContactRow}>
-              <Ionicons name="mail-outline" size={18} color={theme.primary} />
-              <View style={styles.organizationContactCopy}>
-                <Text style={styles.organizationContactLabel}>
-                  {t("profile.email")}
-                </Text>
+              ) : null}
+              {user?.email ? (
                 <Text
                   selectable
-                  style={styles.organizationContactValue}
-                  numberOfLines={2}
+                  accessibilityLabel={`${t("profile.email")}: ${user.email}`}
+                  style={styles.profileOwner}
+                  numberOfLines={1}
                 >
-                  {user?.email || t("profile.notLinked")}
+                  {user.email}
                 </Text>
-              </View>
+              ) : null}
             </View>
+            {isOwner ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("profile.editOrganization")}
+                accessibilityHint={t("profile.editOrganizationHint")}
+                onPress={handleOrganizationEdit}
+                style={({ pressed }) => [
+                  styles.organizationEdit,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Ionicons name="create-outline" size={21} color="#FFFFFF" />
+              </Pressable>
+            ) : null}
           </View>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={t("organization.selectTitle")}
+            onPress={() => void handleOrganizationSwitch()}
+            style={styles.organizationSwitch}
+          >
+            <Ionicons name="swap-horizontal-outline" size={20} color="#FFFFFF" />
+            <Text style={styles.organizationSwitchText} numberOfLines={1}>
+              {t("organization.selectTitle")}
+            </Text>
+          </PressableScale>
+        </Appear>
 
-          {showSubscriptionUi && subscription ? (
-            <Pressable
+        <ReadOnlyBanner style={styles.readOnlyBanner} />
+
+        {showSubscriptionUi && subscription ? (
+          <Appear order={1}>
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel={t("profile.planLimits")}
               onPress={() => navigation.navigate("Subscription")}
-              style={({ pressed }) => [
-                styles.profilePlanRow,
-                pressed && styles.pressed,
-              ]}
+              scaleTo={0.985}
+              style={styles.profilePlanRow}
             >
-              <View style={styles.profilePlanIcon}>
-                <Ionicons
-                  name="sparkles-outline"
-                  size={20}
-                  color={theme.primary}
-                />
-              </View>
               <View style={styles.profilePlanCopy}>
-                <Text style={styles.profilePlanName} numberOfLines={2}>
-                  {subscriptionName}
-                </Text>
-                {subscriptionUntil ? (
-                  <Text
-                    style={[
-                      styles.profilePlanUntil,
-                      subscriptionPeriod.endingSoon && {
-                        color: theme.warningColor,
-                      },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {subscriptionUntil}
+                <View style={styles.profilePlanTop}>
+                  <Text style={styles.profilePlanName} numberOfLines={1}>
+                    {subscriptionName}
                   </Text>
+                  {subscriptionLeft ? (
+                    <Text
+                      style={[
+                        styles.profilePlanLeft,
+                        subscriptionPeriod.endingSoon && { color: theme.warningColor },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {subscriptionLeft}
+                    </Text>
+                  ) : null}
+                </View>
+                {subscriptionShare !== null ? (
+                  <View style={styles.planTrack}>
+                    <View
+                      style={[
+                        styles.planBar,
+                        { width: `${subscriptionShare}%` },
+                        subscriptionPeriod.endingSoon && { backgroundColor: theme.warningColor },
+                      ]}
+                    />
+                  </View>
                 ) : null}
                 <Text style={styles.profilePlanMeta} numberOfLines={2}>
                   {subscriptionMeta}
                 </Text>
               </View>
-              <Ionicons
-                name="chevron-forward"
-                size={20}
-                color={theme.textMuted}
-              />
-            </Pressable>
-          ) : null}
-        </View>
-
-        <SectionTitle title={t("profile.accountSection")} />
-        <View style={styles.card}>
-          <ProfileMenuRow
-            icon="call-outline"
-            iconColor={theme.primary}
-            iconBackground={theme.primaryLight}
-            title={
-              user?.phoneNumber
-                ? t("profile.changePhone")
-                : t("profile.linkPhone")
-            }
-            description={user?.phoneNumber || t("profile.phoneSecurityHint")}
-            onPress={() => openPhoneVerification()}
-          />
-          <ProfileMenuRow
-            icon="shield-checkmark-outline"
-            iconColor={theme.warningColor}
-            iconBackground={theme.inputBackground}
-            title={t("profile.security")}
-            description={t("profile.securityDescription")}
-            onPress={() => navigation.navigate("AccountSecurity")}
-            isLast={false}
-          />
-          <ProfileMenuRow
-            icon="notifications-outline"
-            iconColor={theme.primary}
-            iconBackground={theme.primaryLight}
-            title={t("notifications.permissionTitle")}
-            description={pushPermissionDescription}
-            onPress={() => navigation.navigate("NotificationSettings")}
-            isLast={!showSubscriptionUi}
-          />
-          {showSubscriptionUi ? (
-            <ProfileMenuRow
-              icon="pricetags-outline"
-              iconColor={theme.primary}
-              iconBackground={theme.primaryLight}
-              title={t("profile.planLimits")}
-              description={t("profile.planLimitsDescription")}
-              onPress={() => navigation.navigate("Subscription")}
-              isLast
-            />
-          ) : null}
-        </View>
-
-        {showPaymentHistory ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("profile.paymentHistory")}
-            accessibilityHint={t("profile.paymentHistoryDescription")}
-            onPress={() => navigation.navigate("PaymentHistory")}
-            style={({ pressed }) => [
-              styles.paymentHistoryCard,
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.paymentHistoryIcon}>
-              <Ionicons
-                name="receipt-outline"
-                size={20}
-                color={theme.primary}
-              />
-            </View>
-            <View style={styles.paymentHistoryCopy}>
-              <Text style={styles.paymentHistoryTitle}>
-                {t("profile.paymentHistory")}
-              </Text>
-              <Text style={styles.paymentHistoryHint} numberOfLines={2}>
-                {t("profile.paymentHistoryDescription")}
-              </Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={theme.textMuted}
-            />
-          </Pressable>
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+            </PressableScale>
+          </Appear>
         ) : null}
 
-        <ReadOnlyBanner style={styles.readOnlyBanner} />
+        {aiOffered ? (
+          <Appear order={2} style={styles.card}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("ai.sheet.title")}
+              accessibilityHint={t("profile.aiHint")}
+              onPress={openAi}
+              style={({ pressed }) => [styles.aiRow, pressed && styles.pressed]}
+            >
+              <AiMark size={44} />
+              <View style={styles.aiCopy}>
+                <Text style={styles.aiTitle}>{t("ai.sheet.title")}</Text>
+                <Text style={styles.aiHint} numberOfLines={2}>{t("profile.aiHint")}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+            </Pressable>
+          </Appear>
+        ) : null}
+
+        {/* Many do not know the book opens on a computer too. */}
+        <Appear order={2} style={styles.card}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("webApp.rowTitle")}
+            accessibilityHint={WEB_APP_HOST}
+            onPress={() => navigation.navigate("WebApp")}
+            style={({ pressed }) => [styles.aiRow, pressed && styles.pressed]}
+          >
+            <View style={styles.webIcon}>
+              <Ionicons name="laptop-outline" size={23} color={theme.primary} />
+            </View>
+            <View style={styles.aiCopy}>
+              <Text style={styles.aiTitle} numberOfLines={2}>{t("webApp.rowTitle")}</Text>
+              <Text style={styles.aiHint} numberOfLines={1}>{WEB_APP_HOST}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+          </Pressable>
+        </Appear>
+
+        <Appear order={3} style={styles.group}>
         <SectionTitle title={t("profile.organizationSection")} />
         <View style={styles.card}>
-          <ProfileMenuRow
-            icon="swap-horizontal-outline"
-            iconColor={theme.primary}
-            iconBackground={theme.primaryLight}
-            title={t("organization.selectTitle")}
-            onPress={() => {
-              void handleOrganizationSwitch();
-            }}
-            isLast={false}
-          />
           {isStaff ? (
             <>
               <ProfileMenuRow
                 icon="person-outline"
-                iconColor={theme.primary}
-                iconBackground={theme.primaryLight}
                 title={t("staff.roleRowTitle")}
-                description={t("staff.roleRowDescription", {
-                  owner: ownerName ?? t("staff.ownerUnknown"),
-                })}
+                value={ownerName ?? undefined}
                 onPress={showStaffInfo}
-                isLast={false}
               />
               <ProfileMenuRow
                 icon="exit-outline"
-                iconColor={theme.dangerColor}
-                iconBackground={theme.inputBackground}
+                danger
                 title={t("staff.leaveTitle")}
-                description={t("staff.leaveDescription")}
                 onPress={() => void handleLeaveOrganization()}
                 loading={leaving}
-                isLast
               />
             </>
           ) : null}
           {isShopOwner ? (
-            <>
-              <ProfileMenuRow
-                icon="people-outline"
-                iconColor={theme.primary}
-                iconBackground={theme.primaryLight}
-                title={t("staff.title")}
-                description={t("staff.rowDescription")}
-                onPress={() => openSheet("staff", {})}
-                isLast={false}
-              />
-            </>
+            <ProfileMenuRow
+              icon="people-outline"
+              title={t("staff.title")}
+              onPress={() => openSheet("staff", {})}
+            />
           ) : null}
           {canChangeCurrency ? (
             <ProfileMenuRow
               icon="cash-outline"
-              iconColor={theme.primary}
-              iconBackground={theme.primaryLight}
               title={t("currency.rowTitle")}
               description={organizationCurrencyName}
-              trailing={
-                <View style={styles.currencyValue}>
-                  <Text style={styles.currencyValueCode}>{organizationCurrencyCode}</Text>
-                  {organizationCurrencySymbol ? (
-                    <Text style={styles.currencyValueSymbol}>{organizationCurrencySymbol}</Text>
-                  ) : null}
-                </View>
-              }
+              value={[organizationCurrencyCode, organizationCurrencySymbol].filter(Boolean).join(" ")}
               onPress={() => openSheet("organizationCurrency", {})}
-              isLast={false}
             />
           ) : null}
           {canOpenSmsSettings ? (
             <ProfileMenuRow
-              icon="chatbubbles-outline"
-              iconColor={theme.primary}
-              iconBackground={theme.primaryLight}
+              icon="chatbubble-ellipses-outline"
               title={t("smsSettings.title")}
-              description={t("smsSettings.profileRowDescription")}
               onPress={() => navigation.navigate("SmsSettings")}
-              isLast={false}
             />
           ) : null}
-{isOwner && (isPaidSubscription || regionalCapabilities.upgradePromptsVisible) ? (
-          <ProfileMenuRow
-            icon={
-              isPaidSubscription ? "warning-outline" : "lock-closed-outline"
-            }
-            iconColor={
-              isPaidSubscription ? theme.warningColor : theme.textSecondary
-            }
-            iconBackground={theme.inputBackground}
-            title={t("profile.blacklistSettings")}
-            description={
-              isPaidSubscription
-                ? t("profile.blacklistDescription")
-                : t("profile.paidPlanAvailable")
-            }
-            onPress={handleOpenBlacklist}
-            badge={
-              isPaidSubscription ? undefined : t("subscription.premiumPlan")
-            }
-            isLast
-          />
+          {isOwner && (isPaidSubscription || regionalCapabilities.upgradePromptsVisible) ? (
+            <ProfileMenuRow
+              icon="ban-outline"
+              title={t("profile.blacklistSettings")}
+              onPress={handleOpenBlacklist}
+              badge={
+                isPaidSubscription ? undefined : t("subscription.premiumPlan")
+              }
+            />
           ) : null}
         </View>
+        </Appear>
 
-        <SectionTitle title={t("profile.helpSection")} />
+        <Appear order={4} style={styles.group}>
+        <SectionTitle title={t("profile.accountSection")} />
         <View style={styles.card}>
           <ProfileMenuRow
-            icon="send-outline"
-            iconColor={theme.primary}
-            iconBackground={theme.primaryLight}
-            title={t("profile.telegramBot")}
+            icon="call-outline"
+            title={t("profile.phone")}
             description={
-              phoneVerified
-                ? t("profile.telegramDescription")
-                : t("profile.verifyPhoneFirst")
+              user?.phoneNumber
+                ? t("profile.changePhone")
+                : t("profile.linkPhone")
             }
-            onPress={handleOpenBot}
+            value={user?.phoneNumber || t("profile.notLinked")}
+            onPress={() => openPhoneVerification()}
           />
           <ProfileMenuRow
-            icon="school-outline"
-            iconColor={theme.primary}
-            iconBackground={theme.primaryLight}
-            title={t("videoLessons.profileRowTitle")}
-            description={t("videoLessons.profileRowDescription")}
-            onPress={() => navigation.navigate("VideoLessons")}
+            icon="shield-checkmark-outline"
+            title={t("profile.security")}
+            onPress={() => navigation.navigate("AccountSecurity")}
           />
           <ProfileMenuRow
-            icon="headset-outline"
-            iconColor={theme.primary}
-            iconBackground={theme.primaryLight}
-            title={t("profile.supportRowTitle")}
-            description={t("profile.supportRowDescription")}
-            // One person to write to, so the row goes straight there.
-            onPress={() => void openAdminContact()}
-            loading={isOpeningAdmin}
+            icon="notifications-outline"
+            title={t("notifications.permissionTitle")}
+            value={pushPermissionDescription}
+            onPress={() => navigation.navigate("NotificationSettings")}
           />
-          <ProfileMenuRow
-            icon="document-text-outline"
-            iconColor={theme.primary}
-            iconBackground={theme.primaryLight}
-            title={t("profile.legalRowTitle")}
-            description={t("profile.legalRowDescription")}
-            onPress={() => openSheet("legal", {})}
-            isLast
-          />
+          {showPaymentHistory ? (
+            <ProfileMenuRow
+              icon="receipt-outline"
+              title={t("profile.paymentHistory")}
+              onPress={() => navigation.navigate("PaymentHistory")}
+            />
+          ) : null}
         </View>
+        </Appear>
 
-        <SectionTitle title={t("profile.appearanceSection")} />
-        <View style={styles.appearanceCard}>
+        <Appear order={5} style={styles.group}>
+        <SectionTitle title={t("profile.appSection")} />
+        <View style={[styles.card, styles.appearanceCard]}>
           <ProfileMenuRow
-            icon="language-outline"
-            iconColor={theme.primary}
-            iconBackground={theme.inputBackground}
+            icon="globe-outline"
+            title={t("auth.language")}
+            value={currentLanguage.nativeName}
             leading={
               <Text style={styles.languageFlag}>{flagOf(currentLanguage.flag)}</Text>
             }
-            title={t("auth.language")}
-            description={currentLanguage.nativeName}
             onPress={() => openSheet("language", {})}
           />
-          <View style={styles.themeSelector}>
+          {canChangeAppIcon ? (
+            <ProfileMenuRow
+              icon="color-palette-outline"
+              title={t("appIcon.title")}
+              value={t(`appIcon.names.${appIcon.id}` as TranslateKey)}
+              leading={<Image source={appIcon.image} style={styles.appIcon} />}
+              onPress={() => openSheet("appIcon", {})}
+            />
+          ) : null}
+          <View
+            style={styles.themeSelector}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t("profile.appearanceSection")}
+          >
             {THEME_OPTIONS.map((option) => {
               const active = mode === option.mode;
               return (
@@ -818,14 +745,15 @@ export function SettingsScreen() {
                 >
                   <Ionicons
                     name={option.icon}
-                    size={20}
-                    color={active ? theme.primary : theme.textSecondary}
+                    size={18}
+                    color={active ? "#FFFFFF" : theme.textSecondary}
                   />
                   <Text
                     style={[
                       styles.themeOptionText,
                       active && styles.themeOptionTextActive,
                     ]}
+                    numberOfLines={1}
                   >
                     {t(option.labelKey)}
                   </Text>
@@ -834,6 +762,36 @@ export function SettingsScreen() {
             })}
           </View>
         </View>
+        </Appear>
+
+        <Appear order={6} style={styles.group}>
+        <SectionTitle title={t("profile.helpSection")} />
+        <View style={styles.card}>
+          <ProfileMenuRow
+            icon="headset-outline"
+            title={t("profile.supportRowTitle")}
+            // One person to write to, so the row goes straight there.
+            onPress={() => void openAdminContact()}
+            loading={isOpeningAdmin}
+          />
+          <ProfileMenuRow
+            icon="school-outline"
+            title={t("videoLessons.profileRowTitle")}
+            onPress={() => navigation.navigate("VideoLessons")}
+          />
+          <ProfileMenuRow
+            icon="send-outline"
+            title={t("profile.telegramBot")}
+            value={phoneVerified ? undefined : t("profile.verifyPhoneFirst")}
+            onPress={handleOpenBot}
+          />
+          <ProfileMenuRow
+            icon="document-text-outline"
+            title={t("profile.legalRowTitle")}
+            onPress={() => openSheet("legal", {})}
+          />
+        </View>
+        </Appear>
 
         <Pressable
           accessibilityRole="button"
@@ -843,18 +801,18 @@ export function SettingsScreen() {
           }}
           style={({ pressed }) => [
             styles.logoutButton,
-            pressed && styles.logoutPressed,
+            pressed && styles.pressed,
           ]}
         >
           <Ionicons
             name="log-out-outline"
-            size={20}
+            size={22}
             color={theme.dangerColor}
           />
           <Text style={styles.logoutText}>{t("profile.logout")}</Text>
         </Pressable>
       </ScrollView>
-      {regionalCapabilities.upgradePromptsVisible ? (
+      {regionalCapabilities.upgradePromptsVisible && upgradeOpened.current ? (
         <SubscriptionUpgradeModal
           visible={upgradeReason !== null}
           reason={upgradeReason ?? "telegram"}
@@ -868,7 +826,7 @@ export function SettingsScreen() {
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    readOnlyBanner: { marginHorizontal: 0, marginTop: 8 },
+    readOnlyBanner: { marginHorizontal: 0, marginTop: ms(7) },
     safe: { flex: 1, backgroundColor: theme.background },
     header: {
       flexDirection: "row",
@@ -885,293 +843,184 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.xs,
     },
     socialButton: {
-      width: 40,
-      height: 40,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
-      backgroundColor: theme.inputBackground,
+      backgroundColor: theme.surface,
     },
-    screenTitle: { ...typography.displayMedium, color: theme.text },
+    screenTitle: { ...typography.displayMedium, fontSize: ms(28), fontWeight: "800", color: theme.text },
     content: {
       paddingHorizontal: spacing.md,
       paddingTop: spacing.sm,
       paddingBottom: spacing.xl,
-      gap: spacing.sm,
+      gap: ms(11),
     },
     profileCard: {
-      overflow: "hidden",
-      padding: 14,
-      gap: 14,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: radius.xl,
+      padding: ms(16),
+      gap: ms(14),
+      borderRadius: ms(24),
       borderCurve: "continuous",
-      backgroundColor: theme.surface,
-      boxShadow: theme.cardShadow,
+      backgroundColor: theme.hero,
     },
     organizationHeader: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
+      gap: ms(12),
     },
     organizationAvatar: {
-      width: 56,
-      height: 56,
+      width: ms(53),
+      height: ms(53),
       flexShrink: 0,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 18,
-      backgroundColor: theme.primaryLight,
+      borderRadius: ms(18),
+      borderCurve: "continuous",
+      backgroundColor: HERO_TINT,
     },
-    organizationIdentity: { minWidth: 0, flex: 1, gap: 3 },
-    organizationEyebrow: {
-      ...typography.caption,
-      color: theme.textMuted,
-      fontWeight: "700",
-      textTransform: "uppercase",
-      letterSpacing: 0.4,
-    },
-    profileName: { ...typography.headingMedium, color: theme.text },
-    organizationStatusRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-    },
-    organizationStatusDot: {
-      width: 7,
-      height: 7,
-      borderRadius: radius.full,
-      backgroundColor: theme.paymentColor,
-    },
-    organizationStatusText: {
-      ...typography.caption,
-      color: theme.paymentColor,
-      fontWeight: "700",
-    },
+    organizationIdentity: { minWidth: 0, flex: 1, gap: ms(2) },
+    profileName: { ...typography.headingLarge, fontSize: ms(20), lineHeight: ms(26), fontWeight: "800", color: "#FFFFFF" },
+    profileOwner: { ...typography.bodyMedium, fontSize: ms(15), lineHeight: ms(20), color: theme.heroText },
     organizationEdit: {
-      width: 42,
-      height: 42,
+      width: ms(41),
+      height: ms(41),
       flexShrink: 0,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: radius.full,
-      backgroundColor: theme.primaryLight,
+      borderRadius: radius.md,
+      backgroundColor: HERO_TINT,
     },
-    organizationContactDetails: {
-      overflow: "hidden",
-      borderRadius: radius.lg,
-      borderCurve: "continuous",
-      backgroundColor: theme.inputBackground,
-    },
-    organizationContactRow: {
-      minHeight: 48,
+    organizationSwitch: {
+      minHeight: ms(43),
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      paddingHorizontal: 12,
-      paddingVertical: spacing.sm,
+      justifyContent: "center",
+      gap: ms(7),
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.md,
+      borderCurve: "continuous",
+      backgroundColor: HERO_TINT,
     },
-    organizationContactCopy: { minWidth: 0, flex: 1, gap: 1 },
-    organizationContactLabel: {
-      ...typography.caption,
-      color: theme.textMuted,
-    },
-    organizationContactValue: {
-      ...typography.label,
-      color: theme.text,
-      flexShrink: 1,
-    },
-    organizationContactDivider: {
-      height: 1,
-      marginLeft: 40,
-      backgroundColor: theme.border,
-    },
+    organizationSwitchText: { flexShrink: 1, color: "#FFFFFF", fontSize: ms(15), lineHeight: ms(20), fontWeight: "700" },
     profilePlanRow: {
-      minHeight: 62,
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      paddingHorizontal: 10,
-      paddingVertical: 10,
-      borderWidth: 1,
-      borderColor: `${theme.primary}44`,
-      borderRadius: radius.lg,
-      borderCurve: "continuous",
-      backgroundColor: theme.primaryLight,
-    },
-    profilePlanIcon: {
-      width: 38,
-      height: 38,
-      flexShrink: 0,
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: 12,
-      backgroundColor: theme.surface,
-    },
-    profilePlanCopy: { minWidth: 0, flex: 1, gap: 2 },
-    profilePlanName: {
-      ...typography.label,
-      color: theme.text,
-      fontWeight: "800",
-    },
-    profilePlanMeta: {
-      ...typography.caption,
-      color: theme.textSecondary,
-    },
-    profilePlanUntil: {
-      ...typography.caption,
-      color: theme.textSecondary,
-      fontWeight: "700",
-    },
-    paymentHistoryCard: {
-      minHeight: 62,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
+      gap: ms(11),
+      paddingVertical: ms(12),
+      paddingLeft: ms(14),
+      paddingRight: ms(11),
       borderWidth: 1,
       borderColor: theme.border,
-      borderRadius: radius.lg,
+      borderRadius: ms(20),
       borderCurve: "continuous",
       backgroundColor: theme.surface,
-      boxShadow: theme.cardShadow,
     },
-    paymentHistoryIcon: {
-      width: 38,
-      height: 38,
-      flexShrink: 0,
+    profilePlanCopy: { minWidth: 0, flex: 1, gap: ms(7) },
+    profilePlanTop: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: ms(7) },
+    profilePlanName: { flexShrink: 1, color: theme.text, fontSize: ms(17), lineHeight: ms(22), fontWeight: "700" },
+    profilePlanLeft: { flexShrink: 0, color: theme.paymentColor, fontSize: ms(14), lineHeight: ms(19), fontWeight: "700" },
+    planTrack: { height: 7, overflow: "hidden", borderRadius: ms(4), backgroundColor: theme.inputBackground },
+    planBar: { height: 7, borderRadius: ms(4), backgroundColor: theme.primaryFill },
+    profilePlanMeta: { ...typography.bodyMedium, color: theme.textSecondary },
+    aiRow: {
+      minHeight: ms(65),
+      flexDirection: "row",
+      alignItems: "center",
+      gap: ms(11),
+      paddingVertical: ms(9),
+      paddingLeft: ms(12),
+      paddingRight: ms(11),
+    },
+    aiCopy: { flex: 1, minWidth: 0, gap: ms(2) },
+    aiTitle: { color: theme.text, fontSize: ms(16), lineHeight: ms(21), fontWeight: "700" },
+    aiHint: { ...typography.bodyMedium, color: theme.textSecondary },
+    webIcon: {
+      width: ms(44),
+      height: ms(44),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 12,
+      borderRadius: ms(14),
+      borderCurve: "continuous",
       backgroundColor: theme.primaryLight,
     },
-    paymentHistoryCopy: { minWidth: 0, flex: 1, gap: 2 },
-    paymentHistoryTitle: {
-      ...typography.label,
-      color: theme.text,
-      fontWeight: "800",
-    },
-    paymentHistoryHint: { ...typography.caption, color: theme.textMuted },
-    sectionHeader: { paddingTop: spacing.sm },
-    sectionTitle: { ...typography.headingSmall, color: theme.text },
+    group: { marginTop: ms(9), gap: ms(7) },
+    sectionHeader: { paddingHorizontal: ms(4) },
+    sectionTitle: { ...typography.label, color: theme.textSecondary, fontWeight: "700" },
     card: {
       overflow: "hidden",
       borderWidth: 1,
       borderColor: theme.border,
-      borderRadius: radius.lg,
+      borderRadius: ms(20),
       borderCurve: "continuous",
       backgroundColor: theme.surface,
-      boxShadow: theme.cardShadow,
     },
-    appearanceCard: {
-      overflow: "hidden",
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: radius.lg,
-      borderCurve: "continuous",
-      backgroundColor: theme.surface,
-      boxShadow: theme.cardShadow,
-    },
+    appearanceCard: { paddingBottom: ms(6) },
+    // The line sits on top of each row and the card cuts off the first one,
+    // so a row need not know which rows around it are shown.
     menuRow: {
-      minHeight: 60,
+      minHeight: ms(50),
+      marginTop: -ms(1),
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      paddingHorizontal: 13,
-      paddingVertical: spacing.sm,
-    },
-    rowDivider: { borderBottomWidth: 1, borderBottomColor: theme.border },
-    languageFlag: { fontSize: 22, lineHeight: 28 },
-    menuIcon: {
-      width: 38,
-      height: 38,
-      flexShrink: 0,
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: 12,
-      borderCurve: "continuous",
-    },
-    menuCopy: { minWidth: 0, flex: 1, gap: 2 },
-    menuTitle: {
-      ...typography.label,
-      color: theme.text,
-      fontWeight: "700",
-    },
-    menuDescription: { ...typography.caption, color: theme.textMuted },
-    rowEnd: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-    // The currency in use, as a value: its code, and its sign beside it.
-    currencyValue: {
-      flexDirection: "row",
-      alignItems: "baseline",
-      gap: 4,
-      paddingHorizontal: 10,
-      paddingVertical: 5,
-      borderRadius: radius.full,
-      backgroundColor: theme.primaryLight,
-    },
-    currencyValueCode: {
-      color: theme.primary,
-      fontSize: 13,
-      lineHeight: 17,
-      fontWeight: "800",
-      letterSpacing: 0.5,
-    },
-    currencyValueSymbol: { color: theme.primary, fontSize: 12, lineHeight: 16, fontWeight: "600", opacity: 0.8 },
-    proBadge: {
-      paddingHorizontal: 7,
-      paddingVertical: 3,
-      borderRadius: radius.full,
-      backgroundColor: theme.primaryLight,
-      ...typography.caption,
-      color: theme.primary,
-      fontWeight: "800",
-    },
-    themeSelector: {
-      flexDirection: "row",
-      gap: spacing.sm,
-      padding: 6,
+      gap: ms(11),
+      paddingLeft: ms(12),
+      paddingRight: ms(11),
+      paddingVertical: ms(7),
       borderTopWidth: 1,
       borderTopColor: theme.border,
-      backgroundColor: theme.surface,
+    },
+    languageFlag: { fontSize: ms(20), lineHeight: ms(26) },
+    appIcon: { width: ms(26), height: ms(26), borderRadius: ms(7) },
+    menuIcon: { width: ms(26), alignItems: "center" },
+    menuTitle: {
+      flexGrow: 1,
+      flexShrink: 1,
+      minWidth: "36%",
+      color: theme.text,
+      fontSize: ms(16),
+      lineHeight: ms(21),
+      fontWeight: "500",
+    },
+    menuTitleDanger: { color: theme.dangerColor },
+    menuValue: { flexShrink: 1, color: theme.textSecondary, fontSize: ms(14), lineHeight: ms(19), textAlign: "right" },
+    menuBadge: { color: theme.warningColor, fontSize: ms(14), lineHeight: ms(19), fontWeight: "700" },
+    themeSelector: {
+      flexDirection: "row",
+      gap: ms(4),
+      paddingTop: ms(6),
+      paddingHorizontal: ms(6),
+      borderTopWidth: 1,
+      borderTopColor: theme.border,
     },
     themeOption: {
-      minHeight: 48,
+      minHeight: ms(42),
       flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      gap: spacing.xs,
-      borderWidth: 1,
-      borderColor: "transparent",
-      borderRadius: radius.md,
-      borderCurve: "continuous",
-    },
-    themeOptionActive: {
-      borderColor: theme.primary,
-      backgroundColor: theme.primaryLight,
-    },
-    themeOptionText: { ...typography.labelSmall, color: theme.textSecondary },
-    themeOptionTextActive: { color: theme.primary },
-    logoutButton: {
-      minHeight: 52,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: spacing.sm,
-      marginTop: spacing.sm,
+      gap: ms(6),
+      paddingHorizontal: ms(4),
+      borderRadius: ms(14),
+      borderCurve: "continuous",
+    },
+    themeOptionActive: { backgroundColor: theme.primaryFill },
+    themeOptionText: { ...typography.label, flexShrink: 1, color: theme.textSecondary, fontWeight: "700", letterSpacing: 0 },
+    themeOptionTextActive: { color: "#FFFFFF" },
+    logoutButton: {
+      minHeight: ms(50),
+      flexDirection: "row",
+      alignItems: "center",
+      gap: ms(11),
+      marginTop: ms(9),
+      paddingHorizontal: ms(12),
       borderWidth: 1,
-      borderColor: theme.debtBg,
-      borderRadius: radius.lg,
+      borderColor: theme.border,
+      borderRadius: ms(20),
       borderCurve: "continuous",
       backgroundColor: theme.surface,
     },
-    logoutText: {
-      ...typography.label,
-      color: theme.dangerColor,
-      fontWeight: "700",
-    },
+    logoutText: { color: theme.dangerColor, fontSize: ms(16), lineHeight: ms(21), fontWeight: "500" },
     pressed: { opacity: 0.7 },
     disabled: { opacity: 0.55 },
-    logoutPressed: { opacity: 0.65, backgroundColor: theme.debtBg },
   });

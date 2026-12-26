@@ -1,6 +1,6 @@
 import React, { memo, useMemo } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useTheme } from "../../../hooks/useTheme";
 import { useTranslation } from "../../../i18n";
@@ -9,6 +9,7 @@ import type { AppTheme } from "../../../types";
 import { useLinkOpener } from "../hooks/useAppLinks";
 import { getLinkHost } from "../utils/appLinks";
 import { QrCode } from "./QrCode";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   /** What the link is, as the heading. */
@@ -122,14 +123,14 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.sm,
     },
     backButton: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },
-    titleCopy: { flex: 1, gap: 2 },
+    titleCopy: { flex: 1, gap: ms(2) },
     title: { ...typography.headingMedium, color: theme.text },
     subtitle: { ...typography.caption, color: theme.textSecondary },
     codeBlock: {
@@ -139,8 +140,8 @@ const createStyles = (theme: AppTheme) =>
     // The code brings its own white ground; this only frames it, so in the
     // dark theme the white square reads as a card and not as a hole.
     codeCard: {
-      padding: 4,
-      borderRadius: 20,
+      padding: ms(4),
+      borderRadius: ms(20),
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: "#FFFFFF",
@@ -157,14 +158,14 @@ const createStyles = (theme: AppTheme) =>
       textAlign: "center",
     },
     openButton: {
-      minHeight: 50,
+      minHeight: ms(45),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: spacing.xs,
       paddingHorizontal: spacing.md,
       borderRadius: radius.md,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
     },
     openText: {
       ...typography.bodyMedium,

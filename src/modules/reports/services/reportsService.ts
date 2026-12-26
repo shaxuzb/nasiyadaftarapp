@@ -7,6 +7,7 @@ import {
   ReportsQueryParams,
   ReportsResponse,
 } from "../types";
+import { DEBTORS_PAGE_SIZE, readDebtorsPage, type DebtorsPage, type DebtorType } from "../utils/debtorsPage";
 
 const DEFAULT_REPORTS_PARAMS: ReportsQueryParams = {
   months: 6,
@@ -158,6 +159,24 @@ export async function getReports(
   });
 
   return parseReportsResponse(data);
+}
+
+/** One page of debtors; null where the server does not have the list yet. */
+export async function getReportDebtors(
+  type: DebtorType,
+  page: number,
+  signal?: AbortSignal,
+): Promise<DebtorsPage | null> {
+  try {
+    const { data } = await apiClient.get<unknown>("/reports/debtors", {
+      params: { type, page, pageSize: DEBTORS_PAGE_SIZE },
+      signal,
+    });
+    return readDebtorsPage(data, type, page);
+  } catch (error) {
+    if ((error as { response?: { status?: number } }).response?.status === 404) return null;
+    throw error;
+  }
 }
 
 const EXCEL_MIME_TYPE =

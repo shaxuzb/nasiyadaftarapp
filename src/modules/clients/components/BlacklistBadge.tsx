@@ -7,7 +7,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 // From the hook's own file, not the folder's index: the index pulls in every
 // sheet, and one of them renders this badge.
@@ -15,6 +15,7 @@ import { useBottomSheet } from "../../../bottom-sheet/useBottomSheet";
 import { useTheme } from "../../../hooks/useTheme";
 import { useTranslation } from "../../../i18n";
 import { AppTheme } from "../../../types";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   /** Where the pill sits; callers pin it to a corner or put it in a line. */
@@ -92,9 +93,9 @@ const createStyles = (theme: AppTheme) =>
       flexShrink: 0,
       flexDirection: "row",
       alignItems: "center",
-      gap: 3,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
+      gap: ms(3),
+      paddingHorizontal: ms(6),
+      paddingVertical: ms(2),
       borderRadius: 999,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.dangerColor,
@@ -102,8 +103,8 @@ const createStyles = (theme: AppTheme) =>
     },
     text: {
       color: theme.dangerColor,
-      fontSize: 10,
-      lineHeight: 13,
+      fontSize: ms(12),
+      lineHeight: ms(16),
       fontWeight: "700",
     },
     pressed: { opacity: 0.6 },

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-na
 
 import { useTheme } from "../../../hooks/useTheme";
 import type { AppTheme } from "../../../types";
+import { ms } from "../../../theme/scale";
 
 /**
  * A currency told by its code: "UZS", "USD", "RUB". Read the same in every
@@ -42,26 +43,26 @@ export const CurrencyCodeBadge = memo(function CurrencyCodeBadge({
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     badge: {
-      width: 52,
-      height: 36,
+      width: ms(49),
+      height: ms(34),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 10,
+      borderRadius: ms(10),
       borderCurve: "continuous",
       borderWidth: 1,
       borderColor: `${theme.primary}33`,
       backgroundColor: theme.primaryLight,
     },
-    compact: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
-    badgeSelected: { borderColor: theme.primary, backgroundColor: theme.primary },
+    compact: { width: ms(36), height: ms(36), alignItems: "center", justifyContent: "center" },
+    badgeSelected: { borderColor: theme.primary, backgroundColor: theme.primaryFill },
     code: {
       color: theme.primary,
-      fontSize: 14,
-      lineHeight: 18,
+      fontSize: ms(14),
+      lineHeight: ms(18),
       fontWeight: "800",
       letterSpacing: 0.6,
       fontVariant: ["tabular-nums"],
     },
-    codeCompact: { fontSize: 12, lineHeight: 16, letterSpacing: 0.3 },
+    codeCompact: { fontSize: ms(12), lineHeight: ms(16), letterSpacing: 0.3 },
     codeSelected: { color: "#FFFFFF" },
   });

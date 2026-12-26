@@ -1,13 +1,15 @@
 import React, { memo, useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { AppTheme, Customer } from "../types";
+import { PressableScale } from "./motion";
 import { getFullName, getInitials } from "../utils";
 import { useMoney } from "../modules/currency/hooks/useMoney";
 import { useTheme } from "../hooks/useTheme";
 import { useTranslation } from "../i18n";
 import { BlacklistBadge } from "../modules/clients/components/BlacklistBadge";
 import { isCustomerBlacklisted } from "../modules/clients/utils/blacklist";
+import { ms } from "../theme/scale";
 
 interface Props {
   customer: Customer;
@@ -27,14 +29,15 @@ export const CustomerCard = memo(function CustomerCard({
   const blacklisted = isCustomerBlacklisted(customer);
   const fullName = getFullName(customer, t("transactions.customerFallback"));
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`${fullName}, ${money.formatBalance(balance)}${
         blacklisted ? `. ${t("customers.blacklistWarning")}` : ""
       }`}
       accessibilityHint={t("common.openTransactionSheet")}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      scaleTo={0.985}
+      style={styles.card}
     >
       <View style={styles.avatar}>
         <Text style={styles.initials}>{getInitials(customer)}</Text>
@@ -71,57 +74,58 @@ export const CustomerCard = memo(function CustomerCard({
           customerName={fullName}
         />
       ) : null}
-    </Pressable>
+    </PressableScale>
   );
 });
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     card: {
-      minHeight: 68,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
+      minHeight: ms(61),
+      paddingLeft: ms(11),
+      paddingRight: ms(9),
+      paddingVertical: ms(11),
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
+      gap: ms(11),
       backgroundColor: theme.surface,
-      borderRadius: 14,
+      borderRadius: ms(18),
       borderCurve: "continuous",
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: 1,
       borderColor: theme.border,
+      boxShadow: theme.cardShadow,
     },
     avatar: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
+      width: ms(43),
+      height: ms(43),
+      borderRadius: ms(23),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.primaryLight,
     },
-    initials: { fontSize: 16, fontWeight: "800", color: theme.primary },
-    info: { flex: 1, minWidth: 0, gap: 2 },
+    initials: { fontSize: ms(16), fontWeight: "800", color: theme.primary },
+    info: { flex: 1, minWidth: 0, gap: ms(2) },
     // Sits on the top edge, clear of the name, balance and chevron. -5 matches
     // the list's top padding, so the first card's badge is not clipped.
     blacklistCorner: { position: "absolute", top: -5, right: 12 },
     name: {
       color: theme.text,
-      fontSize: 15,
-      lineHeight: 20,
+      fontSize: ms(16),
+      lineHeight: ms(21),
       fontWeight: "700",
     },
     phone: {
       color: theme.textSecondary,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: ms(13),
+      lineHeight: ms(18),
       fontVariant: ["tabular-nums"],
     },
     phoneMissing: { color: theme.textMuted },
     balance: {
       maxWidth: "38%",
       color: theme.debtColor,
-      fontSize: 14,
+      fontSize: ms(15),
       fontWeight: "800",
       fontVariant: ["tabular-nums"],
     },
-    pressed: { opacity: 0.7 },
   });

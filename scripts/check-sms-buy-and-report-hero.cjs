@@ -7,6 +7,8 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+// Sizes in styles are wrapped in ms() (scaled to the screen): compare the drawn numbers.
+{ const read = fs.readFileSync; fs.readFileSync = (...args) => { const out = read(...args); return typeof out === "string" ? out.replace(/\bms\((\d+(?:\.\d+)?)\)/g, "$1") : out; }; }
 
 const read = (file) => fs.readFileSync(file, "utf8");
 const uz = read("src/i18n/translations/uz.ts");
@@ -61,7 +63,7 @@ assert.ok(
   banner.indexOf("styles.quotaCopy") < banner.indexOf("styles.quotaBuy,"),
   "The pill sits on the right, after the count",
 );
-assert.match(sms, /quotaBuy: \{\s*height: 28,/, "A small pill, not a full-size button");
+assert.match(sms, /quotaBuy: \{\s*height: 30,/, "A small pill, not a full-size button");
 assert.match(sms, /quotaCopy: \{\s*flex: 1,\s*flexDirection: "row",\s*flexWrap: "wrap",/, "The text gives way, the pill never leaves the card");
 assert.match(uz, /buyPackage: "Sotib olish",/);
 assert.match(ru, /buyPackage: "Купить",/);

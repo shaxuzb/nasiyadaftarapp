@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -11,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SearchBar } from "../components/SearchBar";
@@ -28,6 +29,7 @@ import type { AppTheme, RootStackParamList } from "../types";
 import { getLocalizedApiErrorMessage, useTranslation } from "../i18n";
 import { useConfirmDialog } from "../context/ConfirmDialogContext";
 import { useToast } from "../context/ToastContext";
+import { ms } from "../theme/scale";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 const PAGE_SIZE = 20;
@@ -214,7 +216,7 @@ function HistoryContent() {
           initialNumToRender={10}
           maxToRenderPerBatch={8}
           windowSize={5}
-          removeClippedSubviews
+          removeClippedSubviews={Platform.OS === "android"}
           ListEmptyComponent={
             <EmptyState
               iconName="time-outline"
@@ -290,14 +292,14 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.background },
     header: {
-      minHeight: 54,
+      minHeight: ms(49),
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: spacing.sm,
     },
     headerButton: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
     },
@@ -308,8 +310,8 @@ const createStyles = (theme: AppTheme) =>
       color: theme.text,
     },
     queueTabs: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
-    queueTab: { flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", borderRadius: radius.md, borderWidth: 1 },
-    cancelButton: { minHeight: 36, justifyContent: "center", alignItems: "center", borderRadius: radius.md, borderWidth: 1 },
+    queueTab: { flex: 1, minHeight: ms(42), alignItems: "center", justifyContent: "center", borderRadius: radius.md, borderWidth: 1 },
+    cancelButton: { minHeight: ms(36), justifyContent: "center", alignItems: "center", borderRadius: radius.md, borderWidth: 1 },
     search: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
     filters: {
       gap: spacing.sm,
@@ -317,9 +319,9 @@ const createStyles = (theme: AppTheme) =>
       paddingBottom: spacing.sm,
     },
     chip: {
-      height: 36,
+      height: ms(34),
       justifyContent: "center",
-      paddingHorizontal: 13,
+      paddingHorizontal: ms(11),
       borderWidth: 1,
       borderColor: theme.border,
       borderRadius: radius.full,
@@ -339,7 +341,7 @@ const createStyles = (theme: AppTheme) =>
       paddingBottom: spacing.sm,
     },
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
-    list: { paddingHorizontal: spacing.md, paddingBottom: 72 },
+    list: { paddingHorizontal: spacing.md, paddingBottom: ms(63) },
     empty: { flexGrow: 1 },
     pagination: {
       position: "absolute",
@@ -347,16 +349,16 @@ const createStyles = (theme: AppTheme) =>
       alignSelf: "center",
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      padding: 4,
+      gap: ms(9),
+      padding: ms(4),
       borderWidth: 1,
       borderColor: theme.border,
       borderRadius: radius.full,
       backgroundColor: theme.surface,
     },
     pageButton: {
-      width: 36,
-      height: 32,
+      width: ms(34),
+      height: ms(30),
       alignItems: "center",
       justifyContent: "center",
     },

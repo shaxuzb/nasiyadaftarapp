@@ -80,6 +80,7 @@ assert.deepEqual(
 
 const history = applyPendingToHistory([{ id: 9, customerId: 40, type: "debt", amount: 100000, date: "2026-11-01", uuid: U(9) }], queue, known[0]);
 assert.deepEqual(history.map((item: { id: number; pendingSync?: boolean }) => [item.id, item.pendingSync]), [[-3, true], [9, undefined]]);
+assert.equal(history[0].date, "2026-11-04T10:17:00+05:00", "Written offline: with its time too");
 assert.deepEqual(
   applyPendingToHistory([], queue, { id: -1001, uuid: U(1) }).map((item: { amount: number }) => item.amount),
   [250000],
@@ -122,19 +123,26 @@ const page = parseChangesResponse({
     { id: 0, uuid: U(56) },
   ],
   transactions: [
-    { id: 99121, uuid: U(2), clientId: 4812, clientUuid: U(55), type: "Debt", amount: 250000, date: "2026-11-04", note: "Un", version: 18901 },
+    { id: 99121, uuid: U(2), clientId: 4812, clientUuid: U(55), type: "Debt", amount: 250000, date: "2026-11-04", createdDate: "2026-11-04T11:14:08.075", note: "Un", version: 18901 },
+    { id: 99120, uuid: U(4), clientId: 4812, clientUuid: U(55), type: "Debt", amount: 1, date: "2026-10-01", createdDate: "2026-11-04T11:15:00", version: 18902 },
     { id: 99122, uuid: U(3), clientId: 4812, clientUuid: U(55), type: "refund", amount: 1 },
   ],
-  deleted: { clients: [U(77), "nope"], transactions: [] },
+  deleted: { clients: [U(77), "nope"], transactions: [U(9), 5] },
   cursor: "3:18907",
   hasMore: true,
 });
 assert.equal(page.clients.length, 1);
 assert.deepEqual([page.clients[0].fullName, page.clients[0].currentBalance, page.clients[0].note], ["Ali", 300000, ""]);
-assert.deepEqual(page.transactions.map((item: { type: string }) => item.type), ["debt"], "Only debts and payments");
+assert.deepEqual(page.transactions.map((item: { type: string }) => item.type), ["debt", "debt"], "Only debts and payments");
+assert.deepEqual(
+  page.transactions.map((item: { date: string }) => item.date),
+  ["2026-11-04T11:14:08.075", "2026-10-01"],
+  "Written the same day: with its time, as the history has it; an earlier day stays a day",
+);
+assert.deepEqual(page.deletedTransactionUuids, [U(9)]);
 assert.deepEqual(page.deletedClientUuids, [U(77)]);
 assert.deepEqual([page.cursor, page.hasMore], ["3:18907", true]);
-assert.deepEqual(parseChangesResponse(null), { organizationId: null, clients: [], transactions: [], deletedClientUuids: [], cursor: null, hasMore: false });
+assert.deepEqual(parseChangesResponse(null), { organizationId: null, clients: [], transactions: [], deletedClientUuids: [], deletedTransactionUuids: [], cursor: null, hasMore: false });
 
 /* Retrying. */
 

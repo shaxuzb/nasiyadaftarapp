@@ -5,7 +5,7 @@ import {
   StyleSheet,
   ViewStyle,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useTheme } from "../../../hooks/useTheme";
 import { useTranslation } from "../../../i18n";
@@ -13,6 +13,7 @@ import { navigationRef } from "../../../navigation/navigationRef";
 import { radius } from "../../../theme";
 import type { AppTheme } from "../../../types";
 import { useVideoLessons } from "../hooks/useVideoLessons";
+import { ms } from "../../../theme/scale";
 
 /**
  * Opens the lesson with this code. Through the app-wide ref rather than
@@ -62,7 +63,7 @@ export const VideoLessonButton = memo(function VideoLessonButton({
       onPress={onPress ?? (() => openVideoLesson(code))}
       style={({ pressed }) => [styles.button, pressed && styles.pressed, style]}
     >
-      <Ionicons name="school-outline" size={19} color={theme.primary} />
+      <Ionicons name="school-outline" size={21} color={theme.primary} />
     </Pressable>
   );
 });
@@ -70,8 +71,8 @@ export const VideoLessonButton = memo(function VideoLessonButton({
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     button: {
-      width: 36,
-      height: 36,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,

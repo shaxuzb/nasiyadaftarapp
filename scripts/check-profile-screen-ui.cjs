@@ -11,12 +11,12 @@ assert.doesNotMatch(
 assert.match(
   screen,
   /styles\.profilePlanRow/,
-  "The current plan must be integrated into the profile card",
+  "The current plan must stay right under the shop",
 );
 assert.match(
   screen,
-  /<View style=\{styles\.profileCard\}>[\s\S]*styles\.organizationHeader[\s\S]*styles\.organizationContactDetails[\s\S]*styles\.profilePlanRow/,
-  "The organization summary, linked contacts and current plan must be rendered inside the profile card",
+  /style=\{styles\.profileCard\}>[\s\S]*styles\.organizationHeader[\s\S]*styles\.organizationSwitch[\s\S]*styles\.profilePlanRow/,
+  "The shop and the way to another one come first, then the plan",
 );
 assert.match(
   screen,
@@ -35,8 +35,8 @@ assert.doesNotMatch(
 );
 assert.match(
   screen,
-  /t\("profile\.phone"\)[\s\S]*user\?\.phoneNumber[\s\S]*t\("profile\.email"\)[\s\S]*user\?\.email/,
-  "The organization card must show linked phone and email details",
+  /t\("profile\.email"\)[\s\S]*user\.email[\s\S]*t\("profile\.phone"\)[\s\S]*user\?\.phoneNumber/,
+  "The profile must show the linked email and phone",
 );
 assert.doesNotMatch(
   screen,
@@ -85,8 +85,8 @@ assert.match(
 );
 assert.match(
   screen,
-  /styles\.appearanceCard[\s\S]*styles\.themeSelector/,
-  "Language and theme controls must share one appearance card",
+  /styles\.appearanceCard[\s\S]*openSheet\("language"[\s\S]*openSheet\("appIcon"[\s\S]*styles\.themeSelector/,
+  "Language, app icon and theme controls must share one card",
 );
 assert.match(
   screen,
@@ -100,8 +100,8 @@ assert.match(
 );
 assert.match(
   screen,
-  /title=\{t\("organization\.selectTitle"\)\}/,
-  "Organization switching must remain available below the summary card",
+  /t\("organization\.selectTitle"\)[\s\S]{0,120}handleOrganizationSwitch\(\)/,
+  "Organization switching must remain available on the shop card",
 );
 assert.match(
   screen,

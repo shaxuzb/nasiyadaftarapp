@@ -27,6 +27,20 @@ export function onSyncRequested(listener: () => void): () => void {
   };
 }
 
+/** The server said something changed: bring it in (after a round now running). */
+const changesListeners = new Set<() => void>();
+
+export function requestChanges(): void {
+  for (const listener of changesListeners) listener();
+}
+
+export function onChangesRequested(listener: () => void): () => void {
+  changesListeners.add(listener);
+  return () => {
+    changesListeners.delete(listener);
+  };
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {

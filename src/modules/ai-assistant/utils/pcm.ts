@@ -2,10 +2,8 @@
 // into samples the speaker plays. The microphone hands over floats in -1..1;
 // Gemini takes and returns 16-bit little-endian PCM.
 
-/** What the recorder is asked for and what Gemini takes in. */
+/** What the recorder is asked for and what the backend takes in. */
 export const INPUT_SAMPLE_RATE = 16_000;
-/** What the Live API speaks in. */
-export const LIVE_OUTPUT_SAMPLE_RATE = 24_000;
 
 export function floatToPcm16(samples: Float32Array): Uint8Array {
   const out = new Uint8Array(samples.length * 2);

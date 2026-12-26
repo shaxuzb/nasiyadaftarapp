@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useMemo, useRef, useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { BottomSheetBackdrop, BottomSheetModal, type BottomSheetBackdropProps } from "@gorhom/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -13,10 +13,12 @@ import { useTranslation } from "../../../i18n";
 import type { AppTheme } from "../../../types";
 import { hapticTap } from "../../../utils/haptics";
 import { DebtAnalysisSheet } from "../../ai-assistant/backend/DebtAnalysisSheet";
+import { AiMark } from "../../ai-assistant/components/AiVisuals";
 import { useAiAvailability } from "../../ai-assistant/backend/useAiAvailability";
 import { useCustomerInsight } from "../hooks/useCustomerInsight";
 import { insightLevelLabel, insightLook, insightReason } from "./CustomerInsightRow";
 import { CustomerInsightSheet } from "./CustomerInsightSheet";
+import { ms } from "../../../theme/scale";
 
 const SNAP_POINTS = ["92%"];
 const noLock = () => undefined;
@@ -94,9 +96,13 @@ export const CustomerAiButton = memo(function CustomerAiButton({
         onPress={show}
         style={({ pressed }) => [styles.button, { backgroundColor: look.tint }, pressed && styles.pressed, style]}
       >
-        <View style={[styles.mark, { backgroundColor: look.color }]}>
-          <Ionicons name={look.icon} size={11} color="#ffffff" />
-        </View>
+        {analysis || !insight ? (
+          <AiMark size={20} />
+        ) : (
+          <View style={[styles.mark, { backgroundColor: look.color }]}>
+            <Ionicons name={look.icon} size={11} color="#ffffff" />
+          </View>
+        )}
         <Text style={[styles.text, { color: look.color }]} numberOfLines={1}>
           {title}
         </Text>
@@ -146,24 +152,24 @@ export const CustomerAiButton = memo(function CustomerAiButton({
 function createStyles(theme: AppTheme) {
   return StyleSheet.create({
     button: {
-      minHeight: 32,
+      minHeight: ms(32),
       flexDirection: "row",
       alignItems: "center",
-      gap: 5,
-      paddingLeft: 5,
-      paddingRight: 8,
-      borderRadius: 9,
+      gap: ms(5),
+      paddingLeft: ms(5),
+      paddingRight: ms(7),
+      borderRadius: ms(9),
       alignSelf: "flex-start",
     },
     pressed: { opacity: 0.75 },
     mark: {
-      width: 18,
-      height: 18,
-      borderRadius: 9,
+      width: ms(18),
+      height: ms(18),
+      borderRadius: ms(9),
       alignItems: "center",
       justifyContent: "center",
     },
-    text: { fontSize: 12, fontWeight: "800" },
+    text: { fontSize: ms(12), fontWeight: "800" },
     sheet: { flex: 1, backgroundColor: theme.surface },
   });
 }

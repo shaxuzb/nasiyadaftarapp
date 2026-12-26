@@ -18,6 +18,7 @@ export type SheetType =
   | "transaction"
   | "transactionDetail"
   | "language"
+  | "appIcon"
   | "organizationProfile"
   | "staff"
   | "paymentCheckout"
@@ -29,7 +30,6 @@ export type SheetType =
   | "datePicker"
   | "blacklistOrganizations"
   | "organizationCurrency"
-  | "aiAssistant"
   | "unsentRecords"
   | "customerInsight"
   | "voiceEntry"
@@ -64,7 +64,8 @@ export interface TransactionDetailSheetProps {
 
 export type LanguageSheetProps = Record<never, never>;
 
-export type AiAssistantSheetProps = Record<never, never>;
+export type AppIconSheetProps = Record<never, never>;
+
 
 export type UnsentRecordsSheetProps = Record<never, never>;
 
@@ -81,7 +82,7 @@ export interface VoiceEntrySheetProps {
 }
 
 export interface DebtAnalysisSheetProps {
-  target: { kind: "client"; id: number; name: string } | { kind: "shop" };
+  target: { kind: "client"; id: number; name: string; phone?: string } | { kind: "shop" };
 }
 
 export type TelegramBotsSheetProps = Record<never, never>;
@@ -151,6 +152,7 @@ export interface SheetPropsMap {
   transaction: TransactionSheetProps;
   transactionDetail: TransactionDetailSheetProps;
   language: LanguageSheetProps;
+  appIcon: AppIconSheetProps;
   organizationProfile: OrganizationProfileSheetProps;
   staff: StaffSheetProps;
   paymentCheckout: PaymentCheckoutSheetProps;
@@ -162,7 +164,6 @@ export interface SheetPropsMap {
   datePicker: DatePickerSheetProps;
   blacklistOrganizations: BlacklistOrganizationsSheetProps;
   organizationCurrency: OrganizationCurrencySheetProps;
-  aiAssistant: AiAssistantSheetProps;
   unsentRecords: UnsentRecordsSheetProps;
   customerInsight: CustomerInsightSheetProps;
   voiceEntry: VoiceEntrySheetProps;

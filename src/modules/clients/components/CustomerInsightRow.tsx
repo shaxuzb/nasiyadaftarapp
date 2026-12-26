@@ -1,11 +1,12 @@
 import React, { memo, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useTheme } from "../../../hooks/useTheme";
 import { useTranslation, type Translate } from "../../../i18n";
 import type { AppTheme } from "../../../types";
 import type { CustomerInsight, InsightLevel } from "../utils/customerInsight";
+import { ms } from "../../../theme/scale";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -124,34 +125,34 @@ export const CustomerInsightRow = memo(function CustomerInsightRow({
 function createStyles(theme: AppTheme) {
   return StyleSheet.create({
     row: {
-      minHeight: 52,
+      minHeight: ms(47),
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: 14,
+      gap: ms(9),
+      paddingHorizontal: ms(11),
+      paddingVertical: ms(7),
+      borderRadius: ms(14),
     },
     pressed: { opacity: 0.75 },
     mark: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
+      width: ms(28),
+      height: ms(28),
+      borderRadius: ms(14),
       alignItems: "center",
       justifyContent: "center",
     },
-    copy: { flex: 1, minWidth: 0, gap: 1 },
-    titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    level: { fontSize: 14, fontWeight: "800", flexShrink: 1 },
+    copy: { flex: 1, minWidth: 0, gap: ms(1) },
+    titleRow: { flexDirection: "row", alignItems: "center", gap: ms(6) },
+    level: { fontSize: ms(14), fontWeight: "800", flexShrink: 1 },
     aiChip: {
-      paddingHorizontal: 5,
-      paddingVertical: 1,
-      borderRadius: 5,
-      backgroundColor: "#091833",
+      paddingHorizontal: ms(5),
+      paddingVertical: ms(1),
+      borderRadius: ms(5),
+      backgroundColor: "#061D40",
     },
-    aiText: { fontSize: 10, fontWeight: "800", color: "#67E8F9", letterSpacing: 0.3 },
-    reason: { fontSize: 13, color: theme.textSecondary },
-    more: { flexDirection: "row", alignItems: "center", gap: 2 },
-    moreText: { fontSize: 13, fontWeight: "700", color: theme.primary },
+    aiText: { fontSize: ms(10), fontWeight: "800", color: "#67E8F9", letterSpacing: 0.3 },
+    reason: { fontSize: ms(13), color: theme.textSecondary },
+    more: { flexDirection: "row", alignItems: "center", gap: ms(2) },
+    moreText: { fontSize: ms(13), fontWeight: "700", color: theme.primary },
   });
 }

@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioManager, AudioRecorder } from "react-native-audio-api";
 
-import { GEMINI_CONFIG } from "../config";
-import { holdMic, releaseMic } from "../wake/wakeWordStore";
 import { INPUT_SAMPLE_RATE, concatFloat, encodeWav, levelOf, resample } from "../utils/pcm";
 
 export type RecorderStatus = "idle" | "starting" | "recording";
@@ -15,6 +13,8 @@ export type RecordingResult =
 export const LEVEL_HISTORY = 28;
 /** Less than this is a tap on the button, not something said. */
 const MIN_SECONDS = 0.6;
+/** A spoken request, not a speech: just under the minute the backend takes. */
+const MAX_SECONDS = 59;
 
 let sharedRecorder: AudioRecorder | null = null;
 function recorder(): AudioRecorder {
@@ -25,7 +25,7 @@ function recorder(): AudioRecorder {
 /**
  * Records one spoken request: press, speak, release. Kept in memory as
  * 16 kHz samples (a 30 second request is about 1 MB) and handed back as a
- * WAV, which is what Gemini reads.
+ * WAV, which is what the backend reads.
  */
 export function useVoiceRecorder({ onAutoStop }: { onAutoStop?: (result: RecordingResult) => void } = {}) {
   const [status, setStatus] = useState<RecorderStatus>("idle");
@@ -36,7 +36,6 @@ export function useVoiceRecorder({ onAutoStop }: { onAutoStop?: (result: Recordi
   const startedAt = useRef(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const active = useRef(false);
-  const holding = useRef(false);
   const autoStopRef = useRef(onAutoStop);
   autoStopRef.current = onAutoStop;
 
@@ -52,10 +51,6 @@ export function useVoiceRecorder({ onAutoStop }: { onAutoStop?: (result: Recordi
     if (instance.isRecording()) await instance.stop().catch(() => undefined);
     await AudioManager.setAudioSessionActivity(false).catch(() => undefined);
     active.current = false;
-    if (holding.current) {
-      holding.current = false;
-      releaseMic();
-    }
     setStatus("idle");
     setSeconds(0);
     setLevels(new Array(LEVEL_HISTORY).fill(0));
@@ -76,15 +71,11 @@ export function useVoiceRecorder({ onAutoStop }: { onAutoStop?: (result: Recordi
   const start = useCallback(async (): Promise<"recording" | "permission" | "failed"> => {
     if (active.current) return "recording";
     active.current = true;
-    holding.current = true;
-    holdMic();
     setStatus("starting");
     try {
       const permission = await AudioManager.requestRecordingPermissions();
       if (permission !== "Granted") {
         active.current = false;
-        holding.current = false;
-        releaseMic();
         setStatus("idle");
         return "permission";
       }
@@ -113,7 +104,7 @@ export function useVoiceRecorder({ onAutoStop }: { onAutoStop?: (result: Recordi
         const elapsed = (Date.now() - startedAt.current) / 1000;
         setSeconds(Math.floor(elapsed));
         // A request, not a speech: past the limit it is sent as it is.
-        if (elapsed >= GEMINI_CONFIG.maxRecordingSeconds) {
+        if (elapsed >= MAX_SECONDS) {
           void finish().then((result) => autoStopRef.current?.(result));
         }
       }, 250);

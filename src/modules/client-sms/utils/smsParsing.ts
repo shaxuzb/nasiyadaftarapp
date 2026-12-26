@@ -285,7 +285,7 @@ export function parseSmsQueue(input: unknown): SmsQueue {
 export function parseAutoReminderSettings(input: unknown): AutoReminderSettings {
   const outer = record(input);
   const data = Object.keys(record(outer.data)).length ? record(outer.data) : outer;
-  const { available, enabled, intervalDays, minBalance, minIntervalDays, lastRunDate } = data;
+  const { available, enabled, intervalDays, minBalance, minIntervalDays, lastRunDate, paidOffEnabled } = data;
   if (typeof available !== "boolean" || typeof enabled !== "boolean" ||
       typeof intervalDays !== "number" || !Number.isSafeInteger(intervalDays) || intervalDays < 1 ||
       typeof minIntervalDays !== "number" || !Number.isSafeInteger(minIntervalDays) || minIntervalDays < 1 ||
@@ -293,5 +293,8 @@ export function parseAutoReminderSettings(input: unknown): AutoReminderSettings 
       (lastRunDate != null && typeof lastRunDate !== "string")) {
     throw new Error("Avto eslatma javobi noto'g'ri formatda");
   }
-  return { available, enabled, intervalDays, minBalance, minIntervalDays, lastRunDate: lastRunDate ?? null };
+  return {
+    available, enabled, intervalDays, minBalance, minIntervalDays, lastRunDate: lastRunDate ?? null,
+    ...(typeof paidOffEnabled === "boolean" ? { paidOffEnabled } : {}),
+  };
 }

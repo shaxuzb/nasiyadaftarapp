@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { type RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,6 +31,7 @@ import type { AppTheme, RootStackParamList } from "../types";
 import { getInitials } from "../utils";
 import { todayDateOnly } from "../utils/dateOnly";
 import { hapticTap } from "../utils/haptics";
+import { ms } from "../theme/scale";
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 
@@ -328,12 +329,12 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.background },
     header: {
-      minHeight: 56,
+      minHeight: ms(50),
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: spacing.sm,
     },
-    back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    back: { width: ms(41), height: ms(41), alignItems: "center", justifyContent: "center" },
     title: { flex: 1, textAlign: "center", ...typography.headingLarge, color: theme.text },
     list: { paddingHorizontal: spacing.md, paddingTop: spacing.xs },
     listEmpty: { flexGrow: 1, justifyContent: "center" },
@@ -349,9 +350,9 @@ const createStyles = (theme: AppTheme) =>
       borderColor: theme.border,
     },
     summaryIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: ms(41),
+      height: ms(41),
+      borderRadius: ms(22),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.inputBackground,
@@ -361,9 +362,9 @@ const createStyles = (theme: AppTheme) =>
     summaryText: { ...typography.caption, color: theme.textSecondary },
     summaryTotal: { alignItems: "flex-end", maxWidth: "45%" },
     summaryTotalLabel: { ...typography.caption, color: theme.textMuted },
-    summaryTotalValue: { fontSize: 16, fontWeight: "800", color: theme.debtColor },
+    summaryTotalValue: { fontSize: ms(16), fontWeight: "800", color: theme.debtColor },
     card: {
-      minHeight: 72,
+      minHeight: ms(65),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
@@ -377,32 +378,32 @@ const createStyles = (theme: AppTheme) =>
     },
     cardSelected: { borderColor: theme.primary, backgroundColor: theme.primaryLight },
     check: {
-      width: 20,
-      height: 20,
-      borderRadius: 6,
+      width: ms(20),
+      height: ms(20),
+      borderRadius: ms(6),
       borderWidth: 1.5,
       borderColor: theme.textMuted,
       alignItems: "center",
       justifyContent: "center",
     },
-    checkSelected: { borderColor: theme.primary, backgroundColor: theme.primary },
+    checkSelected: { borderColor: theme.primary, backgroundColor: theme.primaryFill },
     avatar: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
+      width: ms(39),
+      height: ms(39),
+      borderRadius: ms(21),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.primaryLight,
     },
-    initials: { color: theme.primary, fontWeight: "800", fontSize: 15 },
-    copy: { flex: 1, minWidth: 0, gap: 2 },
-    name: { color: theme.text, fontSize: 14, fontWeight: "700" },
-    phone: { color: theme.textSecondary, fontSize: 12 },
-    late: { color: theme.dangerColor, fontSize: 12, fontWeight: "700" },
+    initials: { color: theme.primary, fontWeight: "800", fontSize: ms(15) },
+    copy: { flex: 1, minWidth: 0, gap: ms(2) },
+    name: { color: theme.text, fontSize: ms(14), fontWeight: "700" },
+    phone: { color: theme.textSecondary, fontSize: ms(12) },
+    late: { color: theme.dangerColor, fontSize: ms(12), fontWeight: "700" },
     trailing: { alignItems: "flex-end", maxWidth: "40%" },
-    amount: { color: theme.debtColor, fontSize: 15, fontWeight: "800" },
-    totalDebt: { color: theme.textMuted, fontSize: 11, marginTop: 2 },
-    open: { width: 32, height: 44, alignItems: "center", justifyContent: "center" },
+    amount: { color: theme.debtColor, fontSize: ms(15), fontWeight: "800" },
+    totalDebt: { color: theme.textMuted, fontSize: ms(12), marginTop: ms(2) },
+    open: { width: ms(30), height: ms(41), alignItems: "center", justifyContent: "center" },
     footer: {
       position: "absolute",
       left: 0,
@@ -417,7 +418,7 @@ const createStyles = (theme: AppTheme) =>
       borderTopWidth: 1,
       borderTopColor: theme.border,
     },
-    selectAll: { minHeight: 44, justifyContent: "center" },
+    selectAll: { minHeight: ms(42), justifyContent: "center" },
     selectAllText: { ...typography.bodySmall, color: theme.primary, fontWeight: "700" },
     send: { flex: 1 },
     center: {
@@ -429,12 +430,12 @@ const createStyles = (theme: AppTheme) =>
     },
     message: { ...typography.bodyMedium, color: theme.textSecondary, textAlign: "center" },
     retry: {
-      minHeight: 42,
+      minHeight: ms(42),
       paddingHorizontal: spacing.lg,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 12,
-      backgroundColor: theme.primary,
+      borderRadius: ms(12),
+      backgroundColor: theme.primaryFill,
     },
     retryText: { ...typography.bodySmall, color: theme.surface, fontWeight: "800" },
     pressed: { opacity: 0.72 },

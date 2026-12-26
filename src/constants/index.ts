@@ -1,4 +1,4 @@
-export const APP_NAME     = 'Nasiya Daftari';
+export const APP_NAME     = 'Qarz Daftar';
 
 export const TAB_ICONS = {
   Dashboard: 'grid',

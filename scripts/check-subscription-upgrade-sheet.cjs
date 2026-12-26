@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+// Sizes in styles are wrapped in ms() (scaled to the screen): compare the drawn numbers.
+{ const read = fs.readFileSync; fs.readFileSync = (...args) => { const out = read(...args); return typeof out === "string" ? out.replace(/\bms\((\d+(?:\.\d+)?)\)/g, "$1") : out; }; }
 
 const modal = fs.readFileSync(
   "src/modules/subscription/components/SubscriptionUpgradeModal.tsx",
@@ -72,7 +74,7 @@ assert.match(modal, /onPress=\{\(\) => setShowPackageCatalog\(false\)\}/);
 assert.match(modal, /setShowPackageCatalog\(false\)/);
 assert.doesNotMatch(modal, /styles\.headerSpacer/);
 assert.match(modal, /paddingTop: 2/);
-assert.match(modal, /minWidth: 88/);
+assert.match(modal, /minWidth: 83/);
 assert.match(modal, /minHeight: 40/);
 // Full height below the status bar: plans, comparison and packages need the
 // room, and a fixed height does not jump as the content changes.

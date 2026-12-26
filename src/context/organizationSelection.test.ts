@@ -1,23 +1,22 @@
+import assert from "node:assert/strict";
+
 // @ts-expect-error This standalone Node test imports the TypeScript module directly.
-import { getOrganizationSelectionBackAction } from "./organizationSelection.ts";
+import { organizationsToUse, savedOrganization } from "./organizationSelection.ts";
 
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
+const shop = { id: 7, name: "Baraka" };
+const other = { id: 9, name: "Ikkinchi" };
 
-const previousOrganization = { id: 12, name: "Oldingi tashkilot" };
-const restoreAction = getOrganizationSelectionBackAction(previousOrganization);
+// An empty server answer keeps the shops the sign-in listed.
+assert.deepEqual(organizationsToUse([], [shop]), [shop]);
+// A real answer always wins, also a shorter one (a shop was left).
+assert.deepEqual(organizationsToUse([other], [shop, other]), [other]);
+// No shops anywhere: none, so a new user still creates one.
+assert.deepEqual(organizationsToUse([], []), []);
+assert.deepEqual(organizationsToUse([], undefined), []);
 
-assert(
-  restoreAction.type === "restore" &&
-    restoreAction.organization === previousOrganization,
-  "Profile'dan ochilgan selector orqaga qaytganda avvalgi tashkilotni tiklashi kerak",
-);
+assert.equal(savedOrganization({ organizationId: 7, organizations: [shop, other] }), shop);
+assert.equal(savedOrganization({ organizationId: 8, organizations: [shop] }), null);
+assert.equal(savedOrganization({ organizationId: null, organizations: [shop] }), null);
+assert.equal(savedOrganization(null), null);
 
-const loginAction = getOrganizationSelectionBackAction(null);
-assert(
-  loginAction.type === "logout",
-  "Login oqimidan ochilgan selector orqaga qaytganda logout qilishi kerak",
-);
-
-console.log("organization selection back regression tests passed");
+console.log("organization selection fallbacks passed");

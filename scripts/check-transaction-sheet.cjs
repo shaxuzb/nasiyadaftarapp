@@ -38,6 +38,7 @@ const queryExports = load("src/core/query/queryKeys.ts");
 const amountInput = load("src/utils/amountInput.ts");
 const organizationScope = load("src/core/query/organizationScope.ts");
 const clientInvalidation = load("src/core/query/clientInvalidation.ts", {
+  "./liveChanges": load("src/core/query/liveChanges.ts"),
   "./queryKeys": queryExports,
 });
 
@@ -49,9 +50,12 @@ function createHarness({
   knownDown = false,
   noInternet = false,
   type = "debt",
+  heard = null,
+  balanceNow,
 } = {}) {
   let stateIndex = 0;
-  const seeds = [amount, "Test izoh", null, type];
+  const seeds = [amount, "Test izoh", null, type, null, heard, null];
+  const updates = [];
   const calls = [];
   const messages = [];
   const locks = [];
@@ -68,7 +72,10 @@ function createHarness({
       createContext: () => ({}),
       memo: (component) => component,
       useCallback: (callback) => callback,
-      useState: () => [seeds[stateIndex++], () => {}],
+      useState: () => {
+        const index = stateIndex++;
+        return [seeds[index], (next) => updates.push([index, typeof next === "function" ? next(seeds[index]) : next])];
+      },
       useRef: (value) => ({ current: value }),
       default: {
         memo: (component) => component,
@@ -76,10 +83,18 @@ function createHarness({
       },
     },
     "react-native": { Keyboard: { dismiss() {} } },
-    "@expo/vector-icons": {},
+    "@expo/vector-icons/Ionicons": {},
     "@gorhom/bottom-sheet": {},
     "../AndroidSheetKeyboardBridge": {}, // UI behavior has its own keyboard regression test.
     "../../modules/ai-assistant/components/TransactionVoiceAssist": {}, // Fills the fields; never saves.
+    "../../modules/ai-assistant/backend/aiContract": {},
+    "../../modules/ai-assistant/backend/openTransaction": {},
+    "../../services/clientsApi": {
+      getClientById: async () => {
+        if (balanceNow === null) throw new Error("no answer");
+        return { currentBalance: balanceNow };
+      },
+    },
     "react-native-keyboard-controller": {
       KeyboardController: { dismiss: () => Promise.resolve() },
     },
@@ -117,6 +132,11 @@ function createHarness({
       createClientTransaction: async (...args) => {
         calls.push(args);
         await gate;
+        if (balanceNow !== undefined) {
+          const error = new Error("changed");
+          error.response = { status: 409, data: { code: "BALANCE_CHANGED" } };
+          throw error;
+        }
         if (failure) throw new Error("offline");
         if (unreachable) {
           const error = new Error("no answer");
@@ -155,6 +175,7 @@ function createHarness({
     },
     // Shows what is known about the customer; never writes anything.
     "../../modules/clients/components/CustomerAiButton": {},
+    "../../theme/scale": { ms: (size) => size },
   };
   const exports = {};
   vm.runInNewContext(code, {
@@ -178,6 +199,7 @@ function createHarness({
     locks,
     invalidations,
     queued,
+    updates,
     release,
     closed: () => closes,
     reviewNotes: () => reviewNotes,
@@ -292,6 +314,29 @@ async function main() {
   assert.equal(down.queued.length, 1, "Server known down: queued at once");
   assert.equal(down.queued[0].data.type, "payment");
   assert.equal(down.closed(), 1);
+
+  const said = { amount: 200000, expectedBalance: 200000, idempotencyKey: "k-1" };
+  const payoff = async (balanceNow) => {
+    const sheet = createHarness({ balance: 200000, type: "payment", heard: said, balanceNow });
+    sheet.release();
+    await sheet.controller.save("payment");
+    assert.equal(sheet.calls[0][1].expectedBalance, 200000, "A payoff says which balance it was for");
+    assert.equal(sheet.calls.length, 1, "Never saved again without the user");
+    assert.equal(sheet.closed(), 0);
+    assert.equal(sheet.locks.at(-1), false);
+    return { fresh: sheet.updates.find(([index]) => index === 6)?.[1], heard: sheet.updates.find(([index]) => index === 5)[1], message: sheet.messages.at(-1)[0] };
+  };
+  const more = await payoff(350000);
+  assert.equal(more.fresh, 350000, "The form shows the balance as it is now");
+  assert.equal(more.heard.amount, 350000);
+  assert.equal(more.heard.expectedBalance, 350000, "Saved again, it is checked again");
+  assert.equal(more.message, "ai.voice.balanceRenewed");
+  const closedDebt = await payoff(0);
+  assert.equal(closedDebt.heard.expectedBalance, null, "Nothing is owed any more");
+  assert.equal(closedDebt.message, "ai.voice.balanceChanged");
+  const silent = await payoff(null);
+  assert.equal(silent.fresh, undefined, "No answer: the old balance is not replaced by a guess");
+  assert.equal(silent.heard.amount, 200000);
 
   const disconnected = createHarness({ noInternet: true });
   disconnected.release();

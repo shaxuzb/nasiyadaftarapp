@@ -1,6 +1,6 @@
 import React, { memo, useMemo } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "../../../hooks/useTheme";
 import type { AppTheme } from "../../../types";
 import type { SmsRecipient } from "../types";
@@ -14,6 +14,7 @@ import {
   useTranslation,
 } from "../../../i18n";
 import { useMoney } from "../../currency/hooks/useMoney";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   recipient: SmsRecipient;
@@ -121,7 +122,7 @@ export const SmsRecipientRow = memo(function SmsRecipientRow({
           ]}
         >
           {selected && canSend ? (
-            <Ionicons name="checkmark" size={12} color="#fff" />
+            <Ionicons name="checkmark" size={15} color="#fff" />
           ) : null}
         </View>
       ) : null}
@@ -259,17 +260,17 @@ export const SmsRecipientRow = memo(function SmsRecipientRow({
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     card: {
-      minHeight: 64,
+      minHeight: ms(58),
       flexDirection: "row",
       // The note, when there is one, takes a line of its own below.
       flexWrap: "wrap",
       alignItems: "center",
-      columnGap: 6,
-      rowGap: 4,
-      padding: 11,
+      columnGap: ms(6),
+      rowGap: ms(4),
+      padding: ms(11),
       borderWidth: 1,
       borderColor: theme.border,
-      borderRadius: 16,
+      borderRadius: ms(18),
       borderCurve: "continuous",
       backgroundColor: theme.surface,
     },
@@ -282,17 +283,18 @@ const createStyles = (theme: AppTheme) =>
     },
     pressed: { opacity: 0.7 },
     check: {
-      width: 14,
-      height: 14,
-      borderRadius: 2,
-      borderWidth: 1.5,
+      width: ms(22),
+      height: ms(22),
+      marginRight: ms(4),
+      borderRadius: ms(7),
+      borderWidth: 2,
       borderColor: theme.border,
       alignItems: "center",
       justifyContent: "center",
     },
     checkSelected: {
       borderColor: theme.primary,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
     },
     checkDisabled: {
       borderColor: theme.border,
@@ -300,61 +302,62 @@ const createStyles = (theme: AppTheme) =>
       opacity: 0.55,
     },
     avatar: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
+      width: ms(39),
+      height: ms(39),
+      borderRadius: ms(21),
       backgroundColor: theme.primaryLight,
       alignItems: "center",
       justifyContent: "center",
     },
-    initials: { color: theme.primary, fontWeight: "800", fontSize: 15 },
-    copy: { minWidth: 0, flex: 1, gap: 2 },
-    titleLine: { flexDirection: "row", alignItems: "center", gap: 5 },
+    initials: { color: theme.primary, fontWeight: "800", fontSize: ms(15) },
+    copy: { minWidth: 0, flex: 1, gap: ms(2) },
+    titleLine: { flexDirection: "row", alignItems: "center", gap: ms(5) },
     name: {
       minWidth: 0,
       flexShrink: 1,
       color: theme.text,
-      fontSize: 14,
+      fontSize: ms(16),
+      lineHeight: ms(21),
       fontWeight: "700",
     },
-    phone: { color: theme.textSecondary, fontSize: 12 },
-    lastSmsLine: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 5, marginTop: 2 },
-    lastSmsDate: { color: theme.textMuted, fontSize: 10 },
+    phone: { color: theme.textSecondary, fontSize: ms(13), lineHeight: ms(18) },
+    lastSmsLine: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: ms(5), marginTop: ms(2) },
+    lastSmsDate: { color: theme.textMuted, fontSize: ms(12) },
     // Level with the name: past the avatar (42) and the gap (6), and past
-    // the checkbox (14) and its gap too when there is one.
+    // the checkbox (22) with its margin and gap too when there is one.
     note: {
       flexBasis: "100%",
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 4,
-      paddingLeft: 48,
+      gap: ms(4),
+      paddingLeft: ms(42),
     },
-    noteSelectable: { paddingLeft: 68 },
-    noteText: { flex: 1, minWidth: 0, fontSize: 11, lineHeight: 15 },
+    noteSelectable: { paddingLeft: ms(70) },
+    noteText: { flex: 1, minWidth: 0, fontSize: ms(13), lineHeight: ms(17) },
     noteWarning: { color: theme.warningColor },
     noteMuted: { color: theme.textMuted, fontWeight: "700" },
     phoneAction: {
       flexDirection: "row",
       alignItems: "center",
       alignSelf: "flex-start",
-      gap: 4,
-      marginTop: 1,
-      paddingVertical: 2,
+      gap: ms(4),
+      marginTop: ms(1),
+      paddingVertical: ms(2),
     },
     phoneActionText: {
       color: theme.primary,
-      fontSize: 11,
+      fontSize: ms(13),
       fontWeight: "700",
     },
-    trailing: { maxWidth: "37%", alignItems: "flex-end", gap: 2 },
-    balance: { fontSize: 12, fontWeight: "800" },
-    overdue: { color: theme.warningColor, fontSize: 9 },
+    trailing: { maxWidth: "37%", alignItems: "flex-end", gap: ms(2) },
+    balance: { fontSize: ms(14), fontWeight: "800" },
+    overdue: { color: theme.warningColor, fontSize: ms(12), textAlign: "right" },
     sendButton: {
-      width: 34,
-      height: 30,
+      width: ms(38),
+      height: ms(34),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 9,
+      borderRadius: ms(12),
       backgroundColor: theme.primaryLight,
     },
     sendButtonDimmed: { opacity: 0.45 },

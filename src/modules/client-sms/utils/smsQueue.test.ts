@@ -13,6 +13,9 @@ assert(rejected, "Invalid queue envelope rejected");
 
 const settings = parseAutoReminderSettings({ available: true, enabled: false, intervalDays: 7, minBalance: 0, minIntervalDays: 3, lastRunDate: null });
 assert(settings.available && !settings.enabled && settings.intervalDays === 7 && settings.minIntervalDays === 3, "Confirmed reminder contract");
+assert(!("paidOffEnabled" in settings), "A server without the debt-closed SMS leaves it unset");
+const withPaidOff = parseAutoReminderSettings({ available: true, enabled: false, intervalDays: 14, minBalance: 0, minIntervalDays: 14, paidOffEnabled: true });
+assert(withPaidOff.paidOffEnabled === true && !withPaidOff.enabled, "Debt-closed SMS is read apart from the reminder");
 rejected = false;
 try { parseAutoReminderSettings({ enabled: false }); } catch { rejected = true; }
 assert(rejected, "Invalid reminder payload rejected");

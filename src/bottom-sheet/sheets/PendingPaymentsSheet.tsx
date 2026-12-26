@@ -7,7 +7,7 @@ import {
   View,
 } from "react-native";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -22,6 +22,7 @@ import { getPaymentCopy } from "../../modules/payments/i18n/paymentCopy";
 import { usePayment } from "../../modules/payments/hooks/usePaymentQueries";
 import { clearPendingPayment } from "../../modules/payments/services/paymentStorage";
 import { isPaymentTerminal } from "../../modules/payments/utils/paymentState";
+import { ms } from "../../theme/scale";
 
 interface PendingPaymentRowProps {
   payment: PendingPaymentReference;
@@ -197,19 +198,19 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.sm,
     },
     headerIcon: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 14,
+      borderRadius: ms(14),
       backgroundColor: theme.primaryLight,
     },
-    titleCopy: { flex: 1, gap: 2 },
+    titleCopy: { flex: 1, gap: ms(2) },
     title: { ...typography.headingMedium, color: theme.text },
     description: { ...typography.caption, color: theme.textSecondary },
     closeButton: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
@@ -220,7 +221,7 @@ const createStyles = (theme: AppTheme) =>
       alignItems: "center",
       gap: spacing.xs,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 9,
+      paddingVertical: ms(8),
       borderRadius: radius.md,
       backgroundColor: theme.primaryLight,
     },
@@ -232,26 +233,26 @@ const createStyles = (theme: AppTheme) =>
     countLabel: { ...typography.caption, color: theme.textSecondary },
     list: { gap: spacing.xs },
     row: {
-      minHeight: 70,
+      minHeight: ms(63),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 10,
+      paddingVertical: ms(9),
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.surfaceElevated,
     },
     rowIcon: {
-      width: 40,
-      height: 40,
+      width: ms(38),
+      height: ms(38),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 12,
+      borderRadius: ms(12),
       backgroundColor: theme.primaryLight,
     },
-    rowCopy: { flex: 1, minWidth: 0, gap: 2 },
+    rowCopy: { flex: 1, minWidth: 0, gap: ms(2) },
     rowTitle: {
       ...typography.bodyMedium,
       color: theme.text,
@@ -259,7 +260,7 @@ const createStyles = (theme: AppTheme) =>
     },
     rowSubtitle: { ...typography.caption, color: theme.textSecondary },
     empty: {
-      minHeight: 88,
+      minHeight: ms(79),
       alignItems: "center",
       justifyContent: "center",
       gap: spacing.xs,

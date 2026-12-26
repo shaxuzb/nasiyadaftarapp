@@ -3,10 +3,10 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "../../../context/AuthContext";
 import { getOrganizationQueryScope } from "../../../core/query/organizationScope";
-import type { QueryScope } from "../../../core/query/queryKeys";
+import { queryKeys, type QueryScope } from "../../../core/query/queryKeys";
 import { useOrganizationAccess } from "../../organization/hooks/useOrganizationAccess";
 import { probeAssistant } from "./aiApi";
-import { availabilityFrom } from "./aiContract";
+import { aiErrorKey, availabilityFrom } from "./aiContract";
 
 const key = (scope: QueryScope) => ["ai-availability", scope] as const;
 
@@ -34,8 +34,11 @@ export function useAiAvailability(): AiAvailability {
   const { data } = useQuery({
     queryKey: key(scope),
     queryFn: async ({ signal }) => {
+      // Only someone who may write a debt can ask the text endpoint. Others see
+      // the analysis buttons, and lose them at the first "not configured".
+      if (!voice) return true;
       try {
-        await probeAssistant(shop ? "reports" : client ? "clients" : "voice", signal);
+        await probeAssistant(signal);
         return true;
       } catch (error) {
         const available = availabilityFrom(error);
@@ -63,4 +66,5 @@ export function noteAiFailure(queryClient: QueryClient, scope: QueryScope, error
     console.warn("AI request failed", response?.status ?? String(error), JSON.stringify(response?.data ?? null));
   }
   if (availabilityFrom(error) === false) queryClient.setQueryData(key(scope), false);
+  if (aiErrorKey(error) === "ai.errors.planLimit") void queryClient.invalidateQueries({ queryKey: queryKeys.subscriptionAi(scope) });
 }

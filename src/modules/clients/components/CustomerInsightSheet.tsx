@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -12,6 +12,7 @@ import type { AppTheme } from "../../../types";
 import { useMoney } from "../../currency/hooks/useMoney";
 import type { CustomerInsight } from "../utils/customerInsight";
 import { insightLevelLabel, insightLook } from "./CustomerInsightRow";
+import { ms } from "../../../theme/scale";
 
 function summaryOf(insight: CustomerInsight, t: Translate): string {
   const parts = [t(`insight.summary.${insight.level}` as TranslateKey)];
@@ -193,7 +194,7 @@ export function CustomerInsightSheet({ props, closeSheet }: SheetRenderProps<"cu
         </View>
 
         <View style={styles.advice}>
-          <Ionicons name="bulb-outline" size={18} color="#67E8F9" />
+          <Ionicons name="bulb-outline" size={20} color={theme.warningColor} />
           <View style={styles.adviceCopy}>
             <Text style={styles.adviceTitle}>{t("insight.advice.title")}</Text>
             <Text style={styles.adviceText}>{t(`insight.advice.${insight.level}` as TranslateKey)}</Text>
@@ -210,92 +211,92 @@ function createStyles(theme: AppTheme) {
     header: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      paddingLeft: 16,
-      paddingRight: 8,
-      paddingBottom: 6,
+      gap: ms(9),
+      paddingLeft: ms(14),
+      paddingRight: ms(7),
+      paddingBottom: ms(6),
     },
     aiMark: {
-      width: 32,
-      height: 32,
-      borderRadius: 10,
+      width: ms(30),
+      height: ms(30),
+      borderRadius: ms(10),
       backgroundColor: "#091833",
       alignItems: "center",
       justifyContent: "center",
     },
     headerCopy: { flex: 1, minWidth: 0 },
-    title: { fontSize: 17, fontWeight: "700", color: theme.text },
-    subtitle: { fontSize: 12, color: theme.textSecondary, marginTop: 1 },
-    close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-    content: { paddingHorizontal: 16, paddingTop: 6, gap: 12 },
-    hero: { padding: 16, borderRadius: 20, gap: 12 },
-    heroTop: { flexDirection: "row", alignItems: "center", gap: 12 },
-    heroMark: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-    heroCopy: { flex: 1, minWidth: 0, gap: 6 },
-    heroLevel: { fontSize: 20, fontWeight: "800" },
-    meter: { flexDirection: "row", gap: 3, maxWidth: 150 },
+    title: { fontSize: ms(17), fontWeight: "700", color: theme.text },
+    subtitle: { fontSize: ms(12), color: theme.textSecondary, marginTop: ms(1) },
+    close: { width: ms(41), height: ms(41), alignItems: "center", justifyContent: "center" },
+    content: { paddingHorizontal: ms(14), paddingTop: ms(6), gap: ms(11) },
+    hero: { padding: ms(14), borderRadius: ms(20), gap: ms(11) },
+    heroTop: { flexDirection: "row", alignItems: "center", gap: ms(11) },
+    heroMark: { width: ms(41), height: ms(41), borderRadius: ms(22), alignItems: "center", justifyContent: "center" },
+    heroCopy: { flex: 1, minWidth: 0, gap: ms(6) },
+    heroLevel: { fontSize: ms(20), fontWeight: "800" },
+    meter: { flexDirection: "row", gap: ms(3), maxWidth: 150 },
     meterStep: { flex: 1, height: 5, borderRadius: 3 },
-    summary: { fontSize: 15, lineHeight: 21, color: theme.text },
-    stats: { flexDirection: "row", gap: 8 },
+    summary: { fontSize: ms(15), lineHeight: ms(21), color: theme.text },
+    stats: { flexDirection: "row", gap: ms(7) },
     stat: {
       flex: 1,
       minWidth: 0,
-      paddingVertical: 10,
-      paddingHorizontal: 6,
-      borderRadius: 14,
+      paddingVertical: ms(9),
+      paddingHorizontal: ms(6),
+      borderRadius: ms(14),
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,
       backgroundColor: theme.surface,
       alignItems: "center",
-      gap: 3,
+      gap: ms(3),
     },
-    statValue: { fontSize: 18, fontWeight: "800", fontVariant: ["tabular-nums"] },
-    statLabel: { fontSize: 11.5, lineHeight: 14, color: theme.textSecondary, textAlign: "center" },
+    statValue: { fontSize: ms(18), fontWeight: "800", fontVariant: ["tabular-nums"] },
+    statLabel: { fontSize: ms(12), lineHeight: ms(16), color: theme.textSecondary, textAlign: "center" },
     card: {
-      padding: 14,
-      borderRadius: 16,
+      padding: ms(12),
+      borderRadius: ms(16),
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,
       backgroundColor: theme.surface,
-      gap: 10,
+      gap: ms(9),
     },
-    cardTitle: { fontSize: 14, fontWeight: "700", color: theme.text },
-    monthsHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-    legend: { flexDirection: "row", gap: 10 },
-    legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-    legendDot: { width: 8, height: 8, borderRadius: 2 },
-    legendText: { fontSize: 11.5, color: theme.textSecondary },
-    months: { flexDirection: "row", gap: 6 },
-    month: { flex: 1, alignItems: "center", gap: 5 },
-    monthBar: { alignSelf: "stretch", height: 26, borderRadius: 8 },
-    monthName: { fontSize: 11, color: theme.textSecondary },
+    cardTitle: { fontSize: ms(14), fontWeight: "700", color: theme.text },
+    monthsHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: ms(7) },
+    legend: { flexDirection: "row", gap: ms(9) },
+    legendItem: { flexDirection: "row", alignItems: "center", gap: ms(4) },
+    legendDot: { width: ms(8), height: ms(8), borderRadius: 2 },
+    legendText: { fontSize: ms(12), color: theme.textSecondary },
+    months: { flexDirection: "row", gap: ms(6) },
+    month: { flex: 1, alignItems: "center", gap: ms(5) },
+    monthBar: { alignSelf: "stretch", height: ms(26), borderRadius: ms(8) },
+    monthName: { fontSize: ms(12), color: theme.textSecondary },
     facts: {
-      borderRadius: 16,
+      borderRadius: ms(16),
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,
       backgroundColor: theme.surface,
       overflow: "hidden",
     },
     fact: {
-      minHeight: 44,
-      paddingHorizontal: 14,
+      minHeight: ms(42),
+      paddingHorizontal: ms(12),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      gap: 12,
+      gap: ms(11),
     },
     factBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
-    factLabel: { fontSize: 14, color: theme.textSecondary },
-    factValue: { fontSize: 14, fontWeight: "700", flexShrink: 1, textAlign: "right" },
+    factLabel: { fontSize: ms(14), color: theme.textSecondary },
+    factValue: { fontSize: ms(14), fontWeight: "700", flexShrink: 1, textAlign: "right" },
     advice: {
       flexDirection: "row",
-      gap: 10,
-      padding: 14,
-      borderRadius: 16,
-      backgroundColor: "#091833",
+      gap: ms(9),
+      padding: ms(12),
+      borderRadius: ms(18),
+      backgroundColor: theme.inputBackground,
     },
-    adviceCopy: { flex: 1, gap: 2 },
-    adviceTitle: { fontSize: 12, fontWeight: "700", color: "#67E8F9" },
-    adviceText: { fontSize: 14, lineHeight: 19, color: "#ffffff" },
+    adviceCopy: { flex: 1, gap: ms(2) },
+    adviceTitle: { fontSize: ms(15), fontWeight: "700", color: theme.text },
+    adviceText: { fontSize: ms(14), lineHeight: ms(19), color: theme.text },
   });
 }

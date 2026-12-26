@@ -4,14 +4,15 @@
     "slug": "NasiyaDaftari",
     "version": "1.1.10",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/icon-newyear.png",
     "userInterfaceStyle": "automatic",
     "splash": {
-      "image": "./assets/icon.png",
+      "image": "./assets/splash-newyear.png",
       "resizeMode": "contain",
       "backgroundColor": "#092A59"
     },
     "ios": {
+      "icon": "./assets/app-icons/ios/newyear.png",
       "supportsTablet": true,
       "usesAppleSignIn": true,
       "bundleIdentifier": "com.rbsx.nasiyadaftarapp",
@@ -30,7 +31,7 @@
     "android": {
       "versionCode": 22,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
+        "foregroundImage": "./assets/icon-newyear.png",
         "backgroundColor": "#092A59"
       },
       "predictiveBackGestureEnabled": false,
@@ -86,6 +87,7 @@
       ],
       "expo-sharing",
       "./plugins/with-android-notification-icon",
+      "./plugins/with-app-icons",
       [
         "@react-native-firebase/app",
         {

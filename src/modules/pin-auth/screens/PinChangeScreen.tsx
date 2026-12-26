@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "expo-haptics";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,6 +12,7 @@ import { useAppLock } from "../context/AppLockContext";
 import { useTranslation } from "../../../i18n";
 import { translatePinError } from "../utils/pinErrors";
 import { PIN_LENGTH, validatePin } from "../utils/pinValidation";
+import { ms } from "../../../theme/scale";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PinChange">;
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
@@ -266,13 +267,13 @@ const createStyles = (theme: AppTheme) =>
     header: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
+      gap: ms(11),
       paddingHorizontal: spacing.md,
-      paddingTop: 8,
+      paddingTop: ms(7),
     },
     backButton: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
       borderWidth: 1,
@@ -282,15 +283,15 @@ const createStyles = (theme: AppTheme) =>
     },
     headerTitle: {
       color: theme.text,
-      fontSize: 17,
-      lineHeight: 23,
+      fontSize: ms(17),
+      lineHeight: ms(23),
       fontWeight: "800",
     },
     content: { flex: 1, alignItems: "center", paddingHorizontal: spacing.lg },
     icon: {
-      width: 64,
-      height: 64,
-      borderRadius: 20,
+      width: ms(60),
+      height: ms(60),
+      borderRadius: ms(20),
       alignItems: "center",
       justifyContent: "center",
       marginTop: spacing.xl,
@@ -308,23 +309,23 @@ const createStyles = (theme: AppTheme) =>
       maxWidth: 290,
       marginTop: spacing.xs,
     },
-    progress: { flexDirection: "row", gap: 5, marginTop: spacing.lg },
-    progressBar: { width: 30, height: 4, borderRadius: 4 },
+    progress: { flexDirection: "row", gap: ms(5), marginTop: spacing.lg },
+    progressBar: { width: ms(30), height: 4, borderRadius: ms(4) },
     dots: {
       flexDirection: "row",
-      gap: 16,
+      gap: ms(14),
       marginTop: spacing.xl,
-      minHeight: 20,
+      minHeight: ms(20),
     },
-    dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.75 },
+    dot: { width: ms(18), height: ms(18), borderRadius: ms(9), borderWidth: 1.75 },
     message: {
       ...typography.caption,
       textAlign: "center",
       marginTop: spacing.md,
     },
-    messageSpacer: { height: 28 },
+    messageSpacer: { height: ms(28) },
     keypad: {
-      width: 250,
+      width: ms(235),
       marginTop: "auto",
       flexDirection: "row",
       flexWrap: "wrap",
@@ -333,10 +334,10 @@ const createStyles = (theme: AppTheme) =>
     },
     key: {
       width: "33.33%",
-      height: 56,
+      height: ms(53),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 16,
+      borderRadius: ms(16),
     },
-    keyText: { color: theme.text, fontSize: 23, fontWeight: "600" },
+    keyText: { color: theme.text, fontSize: ms(23), fontWeight: "600" },
   });

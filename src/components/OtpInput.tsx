@@ -20,12 +20,15 @@ import { radius, spacing, typography } from "../theme";
 import { extractOtpCode } from "../modules/auth/utils/otp";
 import { getOtpAutofillConfig } from "../modules/auth/utils/otpInputConfig";
 import { useTranslation } from "../i18n";
+import { ms } from "../theme/scale";
 
 interface Props {
   value: string;
   onChange: (value: string) => void;
   length?: number;
   autoFocus?: boolean;
+  /** The code was refused: the cells turn red until another is typed. */
+  invalid?: boolean;
 }
 
 export interface OtpInputHandle {
@@ -33,7 +36,7 @@ export interface OtpInputHandle {
 }
 
 export const OtpInput = forwardRef<OtpInputHandle, Props>(function OtpInput(
-  { value, onChange, length = 6, autoFocus },
+  { value, onChange, length = 6, autoFocus, invalid = false },
   forwardedRef,
 ) {
   const theme = useTheme();
@@ -101,8 +104,12 @@ export const OtpInput = forwardRef<OtpInputHandle, Props>(function OtpInput(
             styles.iosInput,
             {
               color: theme.text,
-              backgroundColor: theme.inputBackground,
-              borderColor: normalized ? theme.primary : theme.border,
+              backgroundColor: theme.surface,
+              borderColor: invalid
+                ? theme.dangerColor
+                : normalized
+                  ? theme.primary
+                  : theme.border,
             },
           ]}
         />
@@ -115,12 +122,17 @@ export const OtpInput = forwardRef<OtpInputHandle, Props>(function OtpInput(
                 style={[
                   styles.cell,
                   {
-                    borderColor: char ? theme.primary : theme.border,
-                    backgroundColor: theme.inputBackground,
+                    // The cell the next digit goes into is the one marked.
+                    borderColor: invalid
+                      ? theme.dangerColor
+                      : idx === normalized.length
+                        ? theme.primary
+                        : theme.border,
+                    backgroundColor: theme.surface,
                   },
                 ]}
               >
-                <Text style={[typography.headingSmall, { color: theme.text }]}>
+                <Text style={[styles.digit, { color: theme.text }]}>
                   {char || ""}
                 </Text>
               </View>
@@ -168,17 +180,17 @@ export const OtpInput = forwardRef<OtpInputHandle, Props>(function OtpInput(
 const styles = StyleSheet.create({
   inputSurface: {
     position: "relative",
-    minHeight: 52,
+    minHeight: ms(54),
     width: "100%",
   },
   iosInput: {
-    minHeight: 52,
+    minHeight: ms(54),
     width: "100%",
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     textAlign: "center",
-    fontSize: 24,
+    fontSize: ms(24),
     fontWeight: "700",
     letterSpacing: 8,
   },
@@ -187,7 +199,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 52,
+    height: ms(56),
     zIndex: 2,
     padding: 0,
     margin: 0,
@@ -201,23 +213,25 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.xs,
   },
+  digit: { fontSize: ms(26), lineHeight: ms(32), fontWeight: "700" },
   clipboardButton: {
     alignSelf: "center",
-    minHeight: 36,
+    minHeight: ms(36),
     justifyContent: "center",
     paddingHorizontal: spacing.sm,
     marginTop: spacing.xs,
   },
   clipboardError: {
     textAlign: "center",
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: ms(12),
+    lineHeight: ms(17),
   },
   cell: {
     flex: 1,
-    minHeight: 52,
-    borderWidth: 1.5,
+    minHeight: ms(54),
+    borderWidth: 2,
     borderRadius: radius.md,
+    borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
   },

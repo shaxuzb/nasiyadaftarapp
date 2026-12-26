@@ -2,6 +2,7 @@ import React, { memo, useMemo } from "react";
 import { PixelRatio, StyleSheet, View } from "react-native";
 
 import { buildQrMatrix } from "../utils/qrMatrix";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   /** What the code says when scanned. */
@@ -77,7 +78,7 @@ export const QrCode = memo(function QrCode({
 
 const styles = StyleSheet.create({
   frame: {
-    borderRadius: 16,
+    borderRadius: ms(16),
     backgroundColor: LIGHT,
   },
   cell: {

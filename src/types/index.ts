@@ -10,6 +10,8 @@ export interface AppTheme {
   surfaceElevated: string;
   primary: string;
   primaryLight: string;
+  /** A filled button or switch; white reads on it in both themes. */
+  primaryFill: string;
   secondary: string;
   text: string;
   textSecondary: string;
@@ -18,11 +20,18 @@ export interface AppTheme {
   inputBackground: string;
   debtColor: string;
   debtBg: string;
+  debtFill: string;
   paymentColor: string;
   paymentBg: string;
+  paymentFill: string;
   dangerColor: string;
+  dangerFill: string;
   warningColor: string;
+  warningBg: string;
   successColor: string;
+  /** A card that stands out from the page: the shop, the AI. */
+  hero: string;
+  heroText: string;
   cardShadow: string;
   tabBar: string;
   tabBarBorder: string;
@@ -49,6 +58,8 @@ export type RootStackParamList = {
   NotificationSettings: undefined;
   /** `lessonId` opens on that lesson and starts it; without one the viewer picks. */
   VideoLessons: { lessonId?: string } | undefined;
+  /** The same book in a browser: where it is and how to sign in there. */
+  WebApp: undefined;
 };
 
 export type MainTabParamList = {

@@ -66,6 +66,15 @@ export function getSubscriptionPeriod(
   };
 }
 
+/** How much of the term is still ahead, 0–100; null for a plan with no end. */
+export function getPeriodShareLeft(period: SubscriptionPeriod, now = Date.now()): number | null {
+  if (!period.startAt || !period.endAt) return null;
+  const term = period.endAt.getTime() - period.startAt.getTime();
+  if (term <= 0) return null;
+  const share = ((period.endAt.getTime() - now) / term) * 100;
+  return Math.round(Math.min(100, Math.max(0, share)));
+}
+
 /** "2026-10-20" for the user's own today: one reminder dismissal lasts a day. */
 export function toLocalDayKey(now = Date.now()): string {
   const date = new Date(now);

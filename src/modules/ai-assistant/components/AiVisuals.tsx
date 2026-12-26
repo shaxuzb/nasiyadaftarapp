@@ -1,14 +1,37 @@
 import React from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 
 import { palette } from "../../../theme/colors";
+import { ms } from "../../../theme/scale";
 
-/** The assistant's colours: the logo's navy and cyan, the same in both themes. */
+/** The assistant's colours: a deep navy and the logo's cyan, the same in both themes. */
 export const AI_COLORS = {
-  navy: palette.navy900,
+  navy: "#061D40",
   cyan: palette.cyan400,
 } as const;
+
+/** The logo's cyan to green, with how tall each bar stands. */
+export const AI_BARS = [
+  { color: "#09DCE7", share: 0.28 },
+  { color: "#4CE3C0", share: 0.52 },
+  { color: "#71E7A8", share: 0.38 },
+  { color: "#A8F17C", share: 0.6 },
+] as const;
+
+/** The assistant's sign: a voice in the logo's colours. */
+export function AiBars({ size = 40 }: { size?: number }) {
+  const width = Math.max(2.5, size * 0.085);
+  return (
+    <View style={[styles.bars, { gap: width * 0.75 }]}>
+      {AI_BARS.map(({ color, share }) => (
+        <View
+          key={color}
+          style={{ width, height: Math.round(size * share), borderRadius: width / 2, backgroundColor: color }}
+        />
+      ))}
+    </View>
+  );
+}
 
 export function AiMark({ size = 40, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
   return (
@@ -21,7 +44,7 @@ export function AiMark({ size = 40, style }: { size?: number; style?: StyleProp<
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Ionicons name="sparkles" size={Math.round(size * 0.5)} color={AI_COLORS.cyan} />
+      <AiBars size={size} />
     </View>
   );
 }
@@ -62,10 +85,9 @@ const styles = StyleSheet.create({
     backgroundColor: AI_COLORS.navy,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(34, 211, 238, 0.25)",
   },
-  wave: { flexDirection: "row", alignItems: "center", gap: 4 },
+  bars: { flexDirection: "row", alignItems: "center" },
+  wave: { flexDirection: "row", alignItems: "center", gap: ms(4) },
 });
 
 /** "0:07" */

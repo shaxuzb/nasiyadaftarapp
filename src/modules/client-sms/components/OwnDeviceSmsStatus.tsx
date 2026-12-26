@@ -1,6 +1,6 @@
 import React, { memo, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useIsFocused } from "@react-navigation/native";
 
 import { useTheme } from "../../../hooks/useTheme";
@@ -9,6 +9,7 @@ import { radius, spacing, typography } from "../../../theme";
 import type { AppTheme } from "../../../types";
 import { useSmsDevices } from "../hooks/useSmsDevices";
 import { getOwnDeviceStatus } from "../utils/ownDeviceStatus";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   /** Opens the SMS settings, where the phone is connected and managed. */
@@ -117,14 +118,14 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     // The balance line's frame, so switching the source does not move the list.
     banner: {
-      minHeight: 38,
+      minHeight: ms(38),
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      gap: ms(7),
       marginHorizontal: spacing.md,
       marginBottom: spacing.sm,
-      paddingHorizontal: 11,
-      paddingVertical: 6,
+      paddingHorizontal: ms(10),
+      paddingVertical: ms(6),
       borderRadius: radius.md,
       backgroundColor: theme.primaryLight,
     },
@@ -133,9 +134,9 @@ const createStyles = (theme: AppTheme) =>
       position: "absolute",
       right: -2,
       bottom: 0,
-      width: 8,
-      height: 8,
-      borderRadius: 4,
+      width: ms(8),
+      height: ms(8),
+      borderRadius: ms(4),
       borderWidth: 1.5,
       borderColor: theme.primaryLight,
     },
@@ -146,14 +147,14 @@ const createStyles = (theme: AppTheme) =>
       fontWeight: "700",
     },
     connect: {
-      height: 28,
+      height: ms(28),
       flexDirection: "row",
       alignItems: "center",
-      gap: 3,
-      paddingLeft: 8,
-      paddingRight: 11,
+      gap: ms(3),
+      paddingLeft: ms(7),
+      paddingRight: ms(10),
       borderRadius: radius.full,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
     },
     connectText: {
       ...typography.caption,

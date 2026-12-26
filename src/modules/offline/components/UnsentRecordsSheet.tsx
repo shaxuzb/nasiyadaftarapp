@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,6 +15,7 @@ import { useMoney } from "../../currency/hooks/useMoney";
 import { dismissRejectedOperation, retryRejectedOperation, useOutbox } from "../db/outboxRepository";
 import { requestSync, useIsSyncing } from "../state/syncStatus";
 import type { ClientCreateData, OutboxOperation, TransactionCreateData } from "../sync/syncTypes";
+import { ms } from "../../../theme/scale";
 
 const REASON_KEYS = new Set([
   "VALIDATION",
@@ -224,64 +225,64 @@ export function UnsentRecordsSheet({ closeSheet }: SheetRenderProps<"unsentRecor
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    container: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: 10 },
+    container: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: ms(9) },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
     titleWrap: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm },
     iconWrap: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 14,
+      borderRadius: ms(14),
       backgroundColor: theme.primaryLight,
     },
     title: { ...typography.headingMedium, color: theme.text, flexShrink: 1 },
     closeButton: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },
-    description: { color: theme.textSecondary, fontSize: 13, lineHeight: 18 },
-    empty: { alignItems: "center", gap: 8, paddingVertical: 24 },
-    emptyText: { color: theme.textSecondary, fontSize: 14, fontWeight: "600", textAlign: "center" },
+    description: { color: theme.textSecondary, fontSize: ms(13), lineHeight: ms(18) },
+    empty: { alignItems: "center", gap: ms(7), paddingVertical: ms(21) },
+    emptyText: { color: theme.textSecondary, fontSize: ms(14), fontWeight: "600", textAlign: "center" },
     row: {
-      gap: 8,
-      padding: 12,
+      gap: ms(7),
+      padding: ms(11),
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.surface,
     },
-    rowTop: { flexDirection: "row", alignItems: "center", gap: 10 },
-    rowText: { flex: 1, minWidth: 0, gap: 2 },
-    rowTitle: { color: theme.text, fontSize: 14, lineHeight: 19, fontWeight: "700" },
-    rowDetail: { color: theme.textMuted, fontSize: 12, lineHeight: 16 },
-    status: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full },
-    statusText: { fontSize: 11, lineHeight: 15, fontWeight: "800" },
-    reason: { color: theme.text, fontSize: 12, lineHeight: 17 },
-    actions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 8 },
+    rowTop: { flexDirection: "row", alignItems: "center", gap: ms(9) },
+    rowText: { flex: 1, minWidth: 0, gap: ms(2) },
+    rowTitle: { color: theme.text, fontSize: ms(14), lineHeight: ms(19), fontWeight: "700" },
+    rowDetail: { color: theme.textMuted, fontSize: ms(12), lineHeight: ms(16) },
+    status: { paddingHorizontal: ms(7), paddingVertical: ms(3), borderRadius: radius.full },
+    statusText: { fontSize: ms(12), lineHeight: ms(16), fontWeight: "800" },
+    reason: { color: theme.text, fontSize: ms(12), lineHeight: ms(17) },
+    actions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: ms(7) },
     action: {
-      minHeight: 36,
-      paddingHorizontal: 14,
+      minHeight: ms(36),
+      paddingHorizontal: ms(12),
       justifyContent: "center",
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },
     actionPrimary: { backgroundColor: theme.primaryLight },
-    actionText: { fontSize: 13, fontWeight: "800" },
+    actionText: { fontSize: ms(13), fontWeight: "800" },
     sendNow: {
-      minHeight: 50,
-      marginTop: 4,
+      minHeight: ms(45),
+      marginTop: ms(4),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 8,
+      gap: ms(7),
       borderRadius: radius.md,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
     },
-    sendNowText: { color: "#ffffff", fontSize: 15, fontWeight: "800" },
+    sendNowText: { color: "#ffffff", fontSize: ms(15), fontWeight: "800" },
     pressed: { opacity: 0.7 },
   });

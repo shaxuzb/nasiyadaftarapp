@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -13,6 +13,7 @@ import {
 } from "../../i18n";
 import { useMoney } from "../../modules/currency/hooks/useMoney";
 import { formatDateOnly } from "../../i18n/calendarLabels";
+import { ms } from "../../theme/scale";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -150,100 +151,100 @@ export function TransactionDetailSheet({
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     content: {
-      paddingHorizontal: 16,
-      paddingTop: 4,
-      paddingBottom: 28,
-      gap: 14,
+      paddingHorizontal: ms(14),
+      paddingTop: ms(4),
+      paddingBottom: ms(25),
+      gap: ms(12),
       backgroundColor: theme.surface,
     },
     header: {
       alignItems: "center",
-      gap: 3,
-      paddingBottom: 2,
+      gap: ms(3),
+      paddingBottom: ms(2),
     },
     headerIcon: {
-      width: 46,
-      height: 46,
-      borderRadius: 23,
+      width: ms(43),
+      height: ms(43),
+      borderRadius: ms(23),
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 3,
+      marginBottom: ms(3),
     },
     title: {
       color: theme.text,
-      fontSize: 20,
-      lineHeight: 26,
+      fontSize: ms(20),
+      lineHeight: ms(26),
       fontWeight: "800",
       letterSpacing: -0.3,
     },
     customerName: {
       color: theme.textSecondary,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: ms(13),
+      lineHeight: ms(18),
       fontWeight: "500",
     },
     amountCard: {
       alignItems: "center",
-      paddingHorizontal: 16,
-      paddingVertical: 15,
+      paddingHorizontal: ms(14),
+      paddingVertical: ms(13),
       borderWidth: 1,
-      borderRadius: 16,
+      borderRadius: ms(16),
       borderCurve: "continuous",
     },
     amountLabel: {
       color: theme.textSecondary,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: ms(12),
+      lineHeight: ms(17),
       fontWeight: "600",
     },
     amount: {
-      marginTop: 2,
-      fontSize: 25,
-      lineHeight: 32,
+      marginTop: ms(2),
+      fontSize: ms(25),
+      lineHeight: ms(32),
       fontWeight: "800",
       fontVariant: ["tabular-nums"],
     },
     amountDate: {
-      marginTop: 2,
+      marginTop: ms(2),
       color: theme.textMuted,
-      fontSize: 11,
-      lineHeight: 15,
+      fontSize: ms(12),
+      lineHeight: ms(16),
     },
     detailsCard: {
-      paddingHorizontal: 13,
+      paddingHorizontal: ms(11),
       backgroundColor: theme.surfaceElevated,
       borderWidth: 1,
       borderColor: theme.border,
-      borderRadius: 16,
+      borderRadius: ms(16),
       borderCurve: "continuous",
     },
     detailRow: {
-      minHeight: 52,
+      minHeight: ms(47),
       flexDirection: "row",
       alignItems: "center",
-      gap: 9,
+      gap: ms(8),
     },
     detailIcon: {
-      width: 30,
-      height: 30,
+      width: ms(30),
+      height: ms(30),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 10,
+      borderRadius: ms(10),
       backgroundColor: theme.inputBackground,
     },
     detailLabel: {
-      width: 105,
+      width: ms(99),
       color: theme.textSecondary,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: ms(12),
+      lineHeight: ms(17),
       fontWeight: "500",
     },
     detailValue: {
       minWidth: 0,
       flex: 1,
       color: theme.text,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: ms(13),
+      lineHeight: ms(18),
       fontWeight: "700",
       textAlign: "right",
     },
@@ -252,19 +253,19 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.border,
     },
     closeButton: {
-      minHeight: 48,
+      minHeight: ms(43),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.inputBackground,
       borderWidth: 1,
       borderColor: theme.border,
-      borderRadius: 14,
+      borderRadius: ms(14),
       borderCurve: "continuous",
     },
     closeButtonText: {
       color: theme.text,
-      fontSize: 14,
-      lineHeight: 19,
+      fontSize: ms(14),
+      lineHeight: ms(19),
       fontWeight: "800",
     },
     pressed: {

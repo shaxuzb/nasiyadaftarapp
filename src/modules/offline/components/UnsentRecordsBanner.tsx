@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useBottomSheet } from "../../../bottom-sheet";
 import { useNetworkStatus } from "../../../core/network/NetworkProvider";
@@ -10,6 +10,7 @@ import type { AppTheme } from "../../../types";
 import { useOutbox } from "../db/outboxRepository";
 import { useIsServerDown } from "../state/serverStatus";
 import { useIsSyncing } from "../state/syncStatus";
+import { ms } from "../../../theme/scale";
 
 /** A write normally reaches the server within seconds; past this it is shown as waiting. */
 const SHOW_WAITING_AFTER_MS = 30_000;
@@ -95,30 +96,30 @@ export const UnsentRecordsBanner = memo(function UnsentRecordsBanner() {
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     banner: {
-      minHeight: 58,
+      minHeight: ms(52),
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      marginHorizontal: 16,
-      marginBottom: 8,
-      paddingHorizontal: 11,
-      paddingVertical: 8,
-      borderRadius: 16,
+      gap: ms(9),
+      marginHorizontal: ms(14),
+      marginBottom: ms(7),
+      paddingHorizontal: ms(10),
+      paddingVertical: ms(7),
+      borderRadius: ms(16),
       borderWidth: 1,
     },
     icon: {
-      width: 36,
-      height: 36,
+      width: ms(34),
+      height: ms(34),
       flexShrink: 0,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 12,
+      borderRadius: ms(12),
       backgroundColor: theme.surface,
     },
-    copyWrap: { minWidth: 0, flex: 1, gap: 1 },
-    title: { color: theme.text, fontSize: 13, lineHeight: 17, fontWeight: "800" },
-    subtitle: { color: theme.textSecondary, fontSize: 11, lineHeight: 15 },
-    actionWrap: { flexDirection: "row", alignItems: "center", gap: 2 },
-    action: { fontSize: 10, lineHeight: 14, fontWeight: "800" },
+    copyWrap: { minWidth: 0, flex: 1, gap: ms(1) },
+    title: { color: theme.text, fontSize: ms(13), lineHeight: ms(17), fontWeight: "800" },
+    subtitle: { color: theme.textSecondary, fontSize: ms(12), lineHeight: ms(16) },
+    actionWrap: { flexDirection: "row", alignItems: "center", gap: ms(2) },
+    action: { fontSize: ms(12), lineHeight: ms(16), fontWeight: "800" },
     pressed: { opacity: 0.72 },
   });

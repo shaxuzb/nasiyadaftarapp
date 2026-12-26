@@ -1,3 +1,4 @@
+import { Appear, PressableScale } from "../components/motion";
 import { VideoLessonButton } from "../modules/video-lessons/components/VideoLessonEntry";
 import React, { useCallback, useMemo, useEffect } from "react";
 import {
@@ -9,7 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useNavigation } from "@react-navigation/native";
@@ -30,7 +31,7 @@ import {
   useSubscriptionPlans,
 } from "../modules/subscription/hooks/useSubscription";
 import { isMonthlyPlan } from "../modules/subscription/utils/planPeriod";
-import { getSubscriptionPeriod } from "../modules/subscription/utils/subscriptionPeriod";
+import { getPeriodShareLeft, getSubscriptionPeriod } from "../modules/subscription/utils/subscriptionPeriod";
 import { getPlanPurchaseAvailability } from "../modules/subscription/utils/planPurchase";
 import { normalizePlanIcon } from "../modules/subscription/utils/planIcon";
 import { DiscountSummary } from "../modules/subscription/components/PriceDiscount";
@@ -39,6 +40,7 @@ import { PlanPeriodPicker } from "../modules/subscription/components/PlanPeriodP
 import type { SmsPackage } from "../modules/subscription/types";
 import { radius, spacing, typography } from "../theme";
 import type { AppTheme, RootStackParamList } from "../types";
+import { ms } from "../theme/scale";
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 type PlanIconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -163,7 +165,7 @@ export function SubscriptionScreen() {
           onPress={() => navigation.goBack()}
           style={styles.headerButton}
         >
-          <Ionicons name="arrow-back" size={24} color={theme.text} />
+          <Ionicons name="arrow-back" size={22} color={theme.text} />
         </Pressable>
 
         <View style={styles.headerCopy}>
@@ -171,7 +173,6 @@ export function SubscriptionScreen() {
         </View>
 
         <VideoLessonButton code="payment" />
-        <View style={styles.headerButton} />
       </View>
 
       <ScrollView
@@ -229,6 +230,7 @@ export function SubscriptionScreen() {
                   <PeriodFooter
                     range={periodRange}
                     left={periodLeft}
+                    share={getPeriodShareLeft(currentPeriod)}
                     endingSoon={currentPeriod.endingSoon}
                     theme={theme}
                     styles={styles}
@@ -236,7 +238,7 @@ export function SubscriptionScreen() {
                 ) : null}
               </View>
             ) : null}
-            {plans.map((plan) => {
+            {plans.map((plan, planIndex) => {
               const normalizedCode = plan.code.toUpperCase();
               const isCurrent =
                 normalizedCode === current?.planCode.toUpperCase();
@@ -251,8 +253,9 @@ export function SubscriptionScreen() {
               const displayBadge = plan.presentation.badge;
 
               return (
-                <Pressable
-                  key={plan.id}
+                <Appear key={plan.id} order={planIndex}>
+                <PressableScale
+                  scaleTo={0.985}
                   accessibilityRole="button"
                   accessibilityLabel={plan.name}
                   accessibilityHint={
@@ -266,19 +269,10 @@ export function SubscriptionScreen() {
                   }}
                   disabled={!selectable}
                   onPress={() => openPlanPayment(plan)}
-                  style={({ pressed }) => [
+                  style={[
                     styles.planCard,
-                    {
-                      borderColor: isCurrent
-                        ? theme.primary
-                        : theme.tabBarBorder,
-                      backgroundColor: isCurrent
-                        ? `${theme.primary}05`
-                        : isPremium
-                          ? `${theme.warningColor}05`
-                          : theme.surface,
-                    },
-                    pressed && selectable && styles.pressed,
+                    // The one to go for stands out.
+                    isPremium && selectable && styles.planCardFeatured,
                   ]}
                 >
                   <View style={styles.planTopRow}>
@@ -305,8 +299,8 @@ export function SubscriptionScreen() {
                             <Text style={styles.currentPillText}>{copy.currentBadge}</Text>
                           </View>
                         ) : displayBadge ? (
-                          <View style={[styles.recommendedPill, { backgroundColor: theme.primaryLight }]}>
-                            <Text style={[styles.recommendedText, { color: theme.primary }]}>{displayBadge}</Text>
+                          <View style={[styles.recommendedPill, { backgroundColor: theme.primaryFill }]}>
+                            <Text style={[styles.recommendedText, { color: "#FFFFFF" }]}>{displayBadge}</Text>
                           </View>
                         ) : null}
                       </View>
@@ -360,6 +354,16 @@ export function SubscriptionScreen() {
                     ) : null} */}
                   </View>
 
+                  {/* The whole card is the button; this says what a tap does.
+                      With several terms, the terms themselves are tapped. */}
+                  {selectable && plan.periods.length <= 1 ? (
+                    <View style={styles.upgradeButton}>
+                      <Text style={styles.upgradeButtonText}>
+                        {t(isPremium ? "subscription.upgradeToPremium" : "subscription.purchasePlan")}
+                      </Text>
+                    </View>
+                  ) : null}
+
                   {selectable && plan.periods.length > 1 ? (
                     <PlanPeriodPicker
                       periods={plan.periods}
@@ -377,7 +381,7 @@ export function SubscriptionScreen() {
                         onPress={() => openRenewal(plan)}
                         style={({ pressed }) => [styles.renewButton, pressed && styles.pressed]}
                       >
-                        <Ionicons name="refresh-outline" size={17} color={theme.primary} />
+                        <Ionicons name="refresh-outline" size={18} color={theme.text} />
                         <Text style={styles.renewText}>{t("subscription.renewPlan")}</Text>
                       </Pressable>
                     </View>
@@ -389,12 +393,14 @@ export function SubscriptionScreen() {
                     <PeriodFooter
                       range={periodRange}
                       left={periodLeft}
+                      share={getPeriodShareLeft(currentPeriod)}
                       endingSoon={currentPeriod.endingSoon}
                       theme={theme}
                       styles={styles}
                     />
                   ) : null}
-                </Pressable>
+                </PressableScale>
+                </Appear>
               );
             })}
           </View>
@@ -452,17 +458,32 @@ export function SubscriptionScreen() {
 function PeriodFooter({
   range,
   left,
+  share,
   endingSoon,
   theme,
   styles,
 }: {
   range: string;
   left: string | null;
+  /** How much of the term is left, 0–100. */
+  share: number | null;
   endingSoon: boolean;
   theme: AppTheme;
   styles: ReturnType<typeof createStyles>;
 }) {
   return (
+    <View style={styles.periodBlock}>
+    {share !== null ? (
+      <View style={styles.periodTrack}>
+        <View
+          style={[
+            styles.periodBar,
+            { width: `${share}%` },
+            endingSoon && { backgroundColor: theme.warningColor },
+          ]}
+        />
+      </View>
+    ) : null}
     <View style={styles.periodFooter}>
       <View style={styles.periodDates}>
         <Ionicons name="calendar-outline" size={15} color={theme.textMuted} />
@@ -480,6 +501,7 @@ function PeriodFooter({
           </Text>
         </View>
       ) : null}
+    </View>
     </View>
   );
 }
@@ -503,20 +525,17 @@ function FeatureChip({
 }) {
   return (
     <View
-      style={[
-        styles.featureChip,
-        { backgroundColor: `${theme.successColor}0B` },
-      ]}
+      style={styles.featureChip}
     >
       {/* The icon says what the capability is. Every chip on a card is
           something the plan includes, so a tick in front of each one only
           repeated itself. */}
       <Ionicons
         name={icon}
-        size={15}
-        color={iconColor ?? theme.textSecondary}
+        size={19}
+        color={iconColor ?? theme.paymentColor}
       />
-      <Text style={styles.featureChipText} numberOfLines={1}>
+      <Text style={styles.featureChipText} numberOfLines={2}>
         {text}
       </Text>
     </View>
@@ -530,39 +549,41 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.background,
     },
     header: {
-      minHeight: 76,
+      minHeight: ms(58),
       flexDirection: "row",
       alignItems: "center",
-      paddingHorizontal: spacing.sm,
-      paddingBottom: 8,
+      gap: ms(11),
+      paddingHorizontal: spacing.md,
+      paddingVertical: ms(7),
     },
     headerButton: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
+      borderRadius: radius.md,
+      backgroundColor: theme.surface,
     },
     headerCopy: {
       flex: 1,
-      alignItems: "center",
-      gap: 2,
+      gap: ms(2),
     },
     title: {
       ...typography.headingLarge,
+      fontWeight: "800",
       color: theme.text,
-      textAlign: "center",
     },
     content: {
       paddingHorizontal: spacing.md,
       paddingBottom: spacing.xl,
-      gap: 14,
+      gap: ms(12),
     },
     sectionHeader: {
-      minHeight: 28,
+      minHeight: ms(28),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginTop: 2,
+      marginTop: ms(2),
     },
     sectionTitle: {
       ...typography.headingSmall,
@@ -574,64 +595,67 @@ const createStyles = (theme: AppTheme) =>
       color: theme.textMuted,
     },
     planList: {
-      gap: 10,
+      gap: ms(9),
     },
     planCard: {
-      padding: 12,
-      gap: 10,
-      borderRadius: radius.lg,
+      padding: ms(14),
+      gap: ms(12),
+      borderRadius: ms(20),
+      borderCurve: "continuous",
       borderWidth: 1,
+      borderColor: theme.border,
       backgroundColor: theme.surface,
     },
+    planCardFeatured: { borderWidth: 2, borderColor: theme.primaryFill },
     planTopRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
+      gap: ms(9),
     },
     planIcon: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       flexShrink: 0,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 14,
+      borderRadius: ms(14),
     },
     planMain: {
       minWidth: 0,
       flex: 1,
-      gap: 3,
+      gap: ms(3),
     },
     planNameRow: {
       flexDirection: "row",
       alignItems: "center",
       flexWrap: "wrap",
-      gap: 7,
+      gap: ms(6),
     },
     planName: {
-      ...typography.headingSmall,
+      ...typography.headingMedium,
       color: theme.text,
       fontWeight: "800",
     },
     planDescription: {
-      ...typography.caption,
+      ...typography.bodyMedium,
       color: theme.textSecondary,
-      lineHeight: 17,
+      lineHeight: ms(19),
     },
     periodFooter: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       gap: spacing.sm,
-      paddingTop: 10,
-      borderTopWidth: 1,
-      borderTopColor: theme.border,
     },
+    periodBlock: { gap: ms(9) },
+    periodTrack: { height: 7, overflow: "hidden", borderRadius: ms(4), backgroundColor: theme.inputBackground },
+    periodBar: { height: 7, borderRadius: ms(4), backgroundColor: theme.primaryFill },
     periodDates: {
       flex: 1,
       minWidth: 0,
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
+      gap: ms(6),
     },
     periodText: {
       flexShrink: 1,
@@ -641,8 +665,8 @@ const createStyles = (theme: AppTheme) =>
     },
     daysPill: {
       flexShrink: 0,
-      paddingHorizontal: 9,
-      paddingVertical: 3,
+      paddingHorizontal: ms(8),
+      paddingVertical: ms(3),
       borderRadius: radius.full,
       backgroundColor: theme.primaryLight,
     },
@@ -653,69 +677,70 @@ const createStyles = (theme: AppTheme) =>
       fontWeight: "800",
     },
     daysPillTextWarning: { color: theme.warningColor },
-    renewBlock: { gap: 4 },
+    renewBlock: { gap: ms(4) },
     renewButton: {
-      minHeight: 42,
+      minHeight: ms(43),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
+      gap: ms(6),
       paddingHorizontal: spacing.sm,
       borderRadius: radius.md,
-      borderWidth: 1,
-      borderColor: theme.primary,
-      backgroundColor: theme.primaryLight,
+      backgroundColor: theme.inputBackground,
     },
     renewText: {
-      ...typography.labelSmall,
-      color: theme.primary,
+      ...typography.label,
+      fontSize: ms(15),
+      lineHeight: ms(20),
+      color: theme.text,
       fontWeight: "800",
     },
     legacyCard: {
       borderColor: theme.primary,
-      backgroundColor: `${theme.primary}05`,
     },
     upgradeButton: {
-      minHeight: 44,
+      minHeight: ms(47),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
+      gap: ms(6),
       paddingHorizontal: spacing.sm,
-      borderRadius: radius.md,
-      backgroundColor: theme.primary,
+      borderRadius: ms(16),
+      backgroundColor: theme.primaryFill,
     },
     upgradeButtonText: {
-      ...typography.labelSmall,
+      ...typography.label,
+      fontSize: ms(16),
+      lineHeight: ms(21),
       color: "#FFFFFF",
       fontWeight: "800",
     },
     currentPill: {
-      paddingHorizontal: 8,
-      paddingVertical: 3,
+      paddingHorizontal: ms(7),
+      paddingVertical: ms(3),
       borderRadius: radius.full,
       backgroundColor: theme.primaryLight,
     },
     currentPillText: {
-      fontSize: 10,
-      lineHeight: 13,
+      fontSize: ms(12),
+      lineHeight: ms(16),
       color: theme.primary,
       fontWeight: "800",
     },
     recommendedPill: {
-      paddingHorizontal: 8,
-      paddingVertical: 3,
+      paddingHorizontal: ms(7),
+      paddingVertical: ms(3),
       borderRadius: radius.full,
     },
     recommendedText: {
-      fontSize: 10,
-      lineHeight: 13,
+      fontSize: ms(12),
+      lineHeight: ms(16),
       fontWeight: "800",
     },
     priceWrap: {
       flexShrink: 0,
       alignItems: "flex-end",
-      gap: 1,
+      gap: ms(1),
     },
     priceAmount: {
       ...typography.headingSmall,
@@ -728,32 +753,26 @@ const createStyles = (theme: AppTheme) =>
       color: theme.textMuted,
       fontWeight: "600",
     },
+    // One below the other: read as a list, not searched through.
     featureChips: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 7,
+      gap: ms(8),
     },
     featureChip: {
-      maxWidth: "100%",
-      minHeight: 30,
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
-      paddingHorizontal: 10,
-      paddingVertical: 5,
-      borderRadius: radius.full,
+      gap: ms(9),
     },
     featureChipText: {
       // Shrinks before the icon does when a long name meets a narrow card.
       flexShrink: 1,
-      ...typography.caption,
-      color: theme.textSecondary,
-      fontWeight: "600",
+      fontSize: ms(15),
+      lineHeight: ms(20),
+      color: theme.text,
     },
     moreChip: {
-      minHeight: 28,
+      minHeight: ms(28),
       justifyContent: "center",
-      paddingHorizontal: 10,
+      paddingHorizontal: ms(9),
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },
@@ -764,13 +783,12 @@ const createStyles = (theme: AppTheme) =>
     },
     // One package per row: with a discount there is an old price, a price and
     // a badge to show, which half a row could not hold.
-    packageGrid: { gap: 10 },
+    packageGrid: { gap: ms(9) },
     infoBox: {
-      minHeight: 58,
       flexDirection: "row",
-      alignItems: "flex-start",
-      gap: 9,
-      padding: 12,
+      alignItems: "center",
+      gap: ms(8),
+      padding: ms(11),
       borderRadius: radius.lg,
       backgroundColor: theme.surface,
       borderWidth: 1,
@@ -780,14 +798,14 @@ const createStyles = (theme: AppTheme) =>
       flex: 1,
       ...typography.bodySmall,
       color: theme.textSecondary,
-      lineHeight: 20,
+      lineHeight: ms(20),
     },
     loadingCard: {
-      minHeight: 82,
+      minHeight: ms(74),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 9,
+      gap: ms(8),
       borderRadius: radius.lg,
       backgroundColor: theme.surface,
       borderWidth: 1,
