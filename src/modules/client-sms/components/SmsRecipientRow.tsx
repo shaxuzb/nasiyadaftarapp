@@ -84,6 +84,14 @@ export const SmsRecipientRow = memo(function SmsRecipientRow({
               tone: "warning",
             }
           : null;
+  // "500 000 so‘m · 38 kun kechikdi", as on the report.
+  const lateText =
+    recipient.overdueAmount > 0
+      ? [
+          money.format(recipient.overdueAmount),
+          recipient.overdueDays > 0 ? t("reports.lateDays", { count: recipient.overdueDays }) : "",
+        ].filter(Boolean).join(" · ")
+      : null;
   return (
     <Pressable
       accessibilityRole={selectable && canSend ? "checkbox" : "button"}
@@ -91,7 +99,7 @@ export const SmsRecipientRow = memo(function SmsRecipientRow({
         checked: selectable && canSend ? selected : undefined,
         disabled: selectable && !canSend && !onAddPhone,
       }}
-      accessibilityLabel={`${displayName}, ${money.formatBalance(recipient.currentBalance)}`}
+      accessibilityLabel={[displayName, money.formatBalance(recipient.currentBalance), lateText].filter(Boolean).join(", ")}
       disabled={selectable && !canSend && !onAddPhone}
       onPress={() => {
         if (selectable && canSend) {
@@ -180,13 +188,6 @@ export const SmsRecipientRow = memo(function SmsRecipientRow({
         >
           {money.formatBalance(recipient.currentBalance)}
         </Text>
-        {recipient.overdueBalance > 0 ? (
-          <Text style={styles.overdue}>
-            {t("sms.overdue", {
-              amount: money.format(recipient.overdueBalance),
-            })}
-          </Text>
-        ) : null}
         {!selectable && canSend ? (
           <Pressable
             accessibilityRole="button"
@@ -220,6 +221,12 @@ export const SmsRecipientRow = memo(function SmsRecipientRow({
           </Pressable>
         ) : null}
       </View>
+      {/* Full width, like the note below: a long amount fits beside the days. */}
+      {lateText ? (
+        <Text numberOfLines={1} style={[styles.late, selectable && styles.noteSelectable]}>
+          {lateText}
+        </Text>
+      ) : null}
       {/* A line of its own under the card's top row, the card's full width
           and level with the name. In the name's column it was squeezed by
           the balance beside it ("Keyingi SMS: 31-okt…"); here a long date or
@@ -323,16 +330,25 @@ const createStyles = (theme: AppTheme) =>
     phone: { color: theme.textSecondary, fontSize: ms(13), lineHeight: ms(18) },
     lastSmsLine: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: ms(5), marginTop: ms(2) },
     lastSmsDate: { color: theme.textMuted, fontSize: ms(12) },
-    // Level with the name: past the avatar (42) and the gap (6), and past
+    // Level with the name: past the avatar (39) and the gap (6), and past
     // the checkbox (22) with its margin and gap too when there is one.
     note: {
       flexBasis: "100%",
       flexDirection: "row",
       alignItems: "flex-start",
       gap: ms(4),
-      paddingLeft: ms(42),
+      paddingLeft: ms(45),
     },
-    noteSelectable: { paddingLeft: ms(70) },
+    noteSelectable: { paddingLeft: ms(77) },
+    late: {
+      flexBasis: "100%",
+      paddingLeft: ms(45),
+      color: theme.dangerColor,
+      fontSize: ms(13),
+      lineHeight: ms(18),
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
     noteText: { flex: 1, minWidth: 0, fontSize: ms(13), lineHeight: ms(17) },
     noteWarning: { color: theme.warningColor },
     noteMuted: { color: theme.textMuted, fontWeight: "700" },
@@ -351,7 +367,6 @@ const createStyles = (theme: AppTheme) =>
     },
     trailing: { maxWidth: "37%", alignItems: "flex-end", gap: ms(2) },
     balance: { fontSize: ms(14), fontWeight: "800" },
-    overdue: { color: theme.warningColor, fontSize: ms(12), textAlign: "right" },
     sendButton: {
       width: ms(38),
       height: ms(34),

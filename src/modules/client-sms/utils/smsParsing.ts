@@ -2,8 +2,8 @@ import type {
   BulkSmsResponse,
   PagedResult,
   SmsHistoryItem,
-  SmsRecipient,
   SmsRecipientLastStatus,
+  SmsRecipientsPage,
   SmsSendResult,
   SmsSendQuota,
   SmsTemplate,
@@ -121,10 +121,11 @@ function parseRecipientLastStatus(value: unknown): SmsRecipientLastStatus | null
     ? (normalized as SmsRecipientLastStatus) : null;
 }
 
-export function parseSmsRecipients(input: unknown): PagedResult<SmsRecipient> {
+export function parseSmsRecipients(input: unknown): SmsRecipientsPage {
   const page = extractPage(input);
   return {
     count: page.count,
+    knowsOverdue: page.items.length ? page.items.some((value) => "overdueAmount" in record(value)) : null,
     results: page.items.flatMap((value) => {
       const item = record(value);
       const id = positiveId(item.id ?? item.clientId);
@@ -136,6 +137,8 @@ export function parseSmsRecipients(input: unknown): PagedResult<SmsRecipient> {
           phone: text(item.phoneNumber, item.phone),
           currentBalance: number(item.currentBalance),
           overdueBalance: number(item.overdueBalance),
+          overdueAmount: Math.max(0, number(item.overdueAmount)),
+          overdueDays: Math.max(0, Math.trunc(number(item.overdueDays))),
           isBlacklisted: item.isBlacklisted === true,
           blacklistedOrganizationCount: Math.max(
             0,

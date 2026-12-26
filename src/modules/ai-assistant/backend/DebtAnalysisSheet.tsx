@@ -7,15 +7,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SheetRenderProps } from "../../../bottom-sheet/types";
 import { Appear } from "../../../components/motion/Appear";
 import { Pulse } from "../../../components/motion/Pulse";
+import { useApp } from "../../../context/AppContext";
 import { useThemeContext } from "../../../context/ThemeContext";
 import { useTranslation } from "../../../i18n";
 import type { AppTheme } from "../../../types";
+import { isCustomerBlacklisted } from "../../clients/utils/blacklist";
+import { CustomerInsightBody } from "../../clients/components/CustomerInsightSheet";
+import { useCustomerInsight } from "../../clients/hooks/useCustomerInsight";
 import { useMoney } from "../../currency/hooks/useMoney";
 import { AiProblem, canRetry } from "../components/AiProblem";
 import { AiProgressLine } from "../components/AiProgress";
 import { AiMark } from "../components/AiVisuals";
 import { AnalysisFigures, ContactButtons } from "./AnalysisFigures";
-import { AI_TONES, aiLanguage, readableAmounts, shownTone, splitLead, type AiTone, type AnalysisOverview, type AnalysisText } from "./aiContract";
+import { AI_TONES, aiLanguage, isUnreachable, readableAmounts, shownTone, splitLead, type AiTone, type AnalysisOverview, type AnalysisText } from "./aiContract";
 import { OverdueList } from "./OverdueList";
 import { useContact } from "./useContact";
 import { useOverdueClients } from "./useOverdueClients";
@@ -40,6 +44,10 @@ export function DebtAnalysisSheet({ props, closeSheet }: SheetRenderProps<"debtA
   const { metrics, overview, text, stage, error, retry, again, asking, againNote } = useDebtAnalysis(target);
   const { quota } = useAiQuota();
   const { renews, upgrade } = useAiLimit(quota, closeSheet);
+  // The server cannot be asked: what the phone knows about the customer itself.
+  const { getCustomerById } = useApp();
+  const customer = target.kind === "client" && !metrics && isUnreachable(error) ? getCustomerById(target.id) : undefined;
+  const ownSummary = useCustomerInsight(customer?.id ?? 0, customer ? isCustomerBlacklisted(customer) : false);
   const outOfPlan = error === "ai.errors.planLimit";
   const shop = target.kind === "shop";
   const contact = useContact(closeSheet);
@@ -127,6 +135,13 @@ export function DebtAnalysisSheet({ props, closeSheet }: SheetRenderProps<"debtA
           // How things stand is known even when the assistant is silent.
           <Hero overview={overview} title={t("ai.analysis.words")} styles={styles} theme={theme}>{problem}</Hero>
         ) : problem}
+
+        {customer && ownSummary ? (
+          <>
+            <Text style={styles.own} accessibilityRole="header">{t("insight.title")}</Text>
+            <CustomerInsightBody insight={ownSummary} balance={customer.currentBalance} />
+          </>
+        ) : null}
 
         {target.kind === "client" && metrics ? (
           <ContactButtons id={target.id} phone={target.phone} contact={contact} sms={metrics.totalDebt > 0} />
@@ -321,6 +336,7 @@ const createStyles = (theme: AppTheme, dark: boolean) => {
     said: { gap: ms(6) },
     summary: { fontSize: ms(20), lineHeight: ms(27), fontWeight: "700", color: theme.text },
     rest: { fontSize: ms(15), lineHeight: ms(22), color: theme.text },
+    own: { fontSize: ms(16), fontWeight: "800", color: theme.text },
     small: { fontSize: ms(13), lineHeight: ms(18), color: theme.textSecondary },
     advice: { gap: ms(3), paddingTop: ms(11), borderTopWidth: 1, borderTopColor: line },
     adviceTitle: { fontSize: ms(13), lineHeight: ms(18), fontWeight: "700", color: theme.warningColor },

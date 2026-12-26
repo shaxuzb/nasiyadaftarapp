@@ -21,10 +21,9 @@ import {
   sendDebtSms,
 } from "../services/clientSmsService";
 import type {
-  PagedResult,
   SmsHistoryFilters,
-  SmsRecipient,
   SmsRecipientFilters,
+  SmsRecipientsPage,
 } from "../types";
 import { markRecipientsSentToday } from "../utils/recipientSelection";
 import { getClientSmsCapabilities } from "../utils/smsPermissions";
@@ -157,7 +156,7 @@ export function useSendDebtSms() {
     mutationFn: sendDebtSms,
     onSuccess: (result, clientId) => {
       // A queued SMS is not sent: don't mark it as delivered in the cache.
-      if (["sent", "success"].includes(result.status.toLowerCase())) queryClient.setQueriesData<PagedResult<SmsRecipient>>(
+      if (["sent", "success"].includes(result.status.toLowerCase())) queryClient.setQueriesData<SmsRecipientsPage>(
         { queryKey: queryKeys.clientSmsRecipientsRoot(scope) },
         (page) =>
           page && {

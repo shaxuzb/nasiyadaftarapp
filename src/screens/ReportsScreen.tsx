@@ -43,7 +43,7 @@ import { useAiAvailability } from "../modules/ai-assistant/backend/useAiAvailabi
 import { ms } from "../theme/scale";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
-// The report's own debtors are shown only where the server has no paged list yet.
+// The report's own debtors are shown where the server has no paged list yet, and offline.
 const REPORT_PARAMS: ReportsQueryParams = { months: 6, topDebtorsLimit: 50 };
 
 const EMPTY_REPORT: ReportsResponse = {
@@ -90,10 +90,10 @@ export function ReportsScreen() {
   const overdue = debtorType === "overdue" && !list.unavailable;
   const debtors = React.useMemo<Debtor[]>(
     () =>
-      list.unavailable
+      (list.waitingForInternet && debtorType === "top") || list.unavailable
         ? data.topDebtors.map((debtor) => ({ ...debtor, overdueAmount: 0, overdueDays: 0 }))
         : list.debtors,
-    [data.topDebtors, list.debtors, list.unavailable],
+    [data.topDebtors, debtorType, list.debtors, list.unavailable, list.waitingForInternet],
   );
   const listCurrency = normalizeCurrencyCode(summary?.currency) ?? money.currencyCode;
   const canLoadMore = list.hasNextPage && !list.isFetchingNextPage && !list.isFetchNextPageError;
@@ -257,7 +257,13 @@ export function ReportsScreen() {
           )
         }
         ListEmptyComponent={
-          isInitialLoading || (dataError && !report) || phoneOnly ? null : list.isPending ? (
+          isInitialLoading || (dataError && !report) || phoneOnly ? null : list.waitingForInternet ? (
+            <View style={styles.emptyState}>
+              <Ionicons name="cloud-offline-outline" size={27} color={theme.textMuted} />
+              <Text style={styles.emptyTitle}>{t("offline.connection.noInternetTitle")}</Text>
+              <Text style={styles.emptyDescription}>{t("reports.debtorsNeedInternet")}</Text>
+            </View>
+          ) : list.isPending ? (
             <ActivityIndicator style={styles.listLoading} color={theme.primary} />
           ) : list.error ? (
             <View style={styles.emptyState}>

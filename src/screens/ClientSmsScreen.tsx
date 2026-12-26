@@ -37,7 +37,7 @@ import { VideoLessonButton } from "../modules/video-lessons/components/VideoLess
 import { OwnDeviceSmsStatus } from "../modules/client-sms/components/OwnDeviceSmsStatus";
 import { useOrganizationRole } from "../modules/organization/hooks/useOrganizationRole";
 import { SmsRecipientRow } from "../modules/client-sms/components/SmsRecipientRow";
-import { useSmsProvider } from "../modules/client-sms/hooks/useSmsDevices";
+import { useSmsDevices, useSmsProvider } from "../modules/client-sms/hooks/useSmsDevices";
 import { CustomerEditSheet } from "../modules/clients/components/CustomerEditSheet";
 import { useClientDetail } from "../modules/clients/hooks/useClientDetail";
 import {
@@ -53,9 +53,13 @@ import type {
 import { getClientSmsCapabilities } from "../modules/client-sms/utils/smsPermissions";
 import {
   isSmsRecipientSelectable,
+  overdueRecipients,
   selectEligibleRecipients,
   toggleRecipientSelection,
 } from "../modules/client-sms/utils/recipientSelection";
+import { getSmsSendLimit } from "../modules/client-sms/utils/ownDeviceStatus";
+import { DebtorTabs } from "../modules/reports/components/DebtorTabs";
+import type { DebtorType } from "../modules/reports/utils/debtorsPage";
 import {
   getBulkResultTone,
   groupSmsIssues,
@@ -128,6 +132,8 @@ function ClientSmsContent({
   const { user } = useAuth();
   const { showToast } = useToast();
   const { requireVerifiedPhone } = useAccountSecurity();
+  const [debtorType, setDebtorType] = useState<DebtorType>("top");
+  const listRef = useRef<FlatList<SmsRecipient>>(null);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   // Opened from the due-debts list: those customers come ticked.
@@ -174,7 +180,9 @@ function ClientSmsContent({
   }, [debouncedSearch]);
   // Sent here again from the due list while already open.
   useEffect(() => {
-    if (preselectedIds?.length) setSelected(new Set(preselectedIds));
+    if (!preselectedIds?.length) return;
+    setDebtorType("top");
+    setSelected(new Set(preselectedIds));
   }, [preselectedIds]);
   // The list is who a debt reminder can go to: customers who owe something.
   // That is fixed, not a switch on the screen, so nobody has to remember to
@@ -183,6 +191,7 @@ function ClientSmsContent({
     () => ({
       search: debouncedSearch || undefined,
       hasDebt: true,
+      type: "top",
     }),
     [debouncedSearch],
   );
@@ -192,10 +201,21 @@ function ClientSmsContent({
   // keystroke of the search.
   const { mutateAsync: sendOneAsync } = useSendDebtSms();
   const sendBulk = useSendBulkDebtSms();
-  const rows = recipients.data?.results ?? [];
+  const all = recipients.data?.results;
   const count = recipients.data?.count ?? 0;
-  const hasSelectableRecipients = useMemo(
-    () => rows.some(isSmsRecipientSelectable),
+  // The late ones come out of the list already loaded, so switching is
+  // instant and asks the server nothing. A server that does not say who is
+  // late gets no tabs: "late" would show, and tick, everyone.
+  // An empty search tells nothing: what was last known stays.
+  const knowsOverdue = recipients.data?.knowsOverdue ?? null;
+  const [canFilter, setCanFilter] = useState(false);
+  if (knowsOverdue !== null && knowsOverdue !== canFilter) setCanFilter(knowsOverdue);
+  const overdue = useMemo(() => overdueRecipients(all ?? []), [all]);
+  const showsOverdue = canFilter && debtorType === "overdue";
+  const rows = useMemo(() => (showsOverdue ? overdue : all ?? []), [all, overdue, showsOverdue]);
+  const tabCounts = useMemo(() => ({ top: count, overdue: overdue.length }), [count, overdue.length]);
+  const selectableCount = useMemo(
+    () => rows.filter(isSmsRecipientSelectable).length,
     [rows],
   );
   const smsQuota = user?.subscription?.sms;
@@ -205,12 +225,39 @@ function ClientSmsContent({
   // keeps the balance line, as it always was.
   const smsProvider = useSmsProvider();
   const sendsFromOwnPhone = smsProvider.data?.provider === "own_device";
+  // The status line above keeps it fresh; read here, not polled again.
+  const devices = useSmsDevices({ wanted: sendsFromOwnPhone });
+  const sendLimit = getSmsSendLimit(devices.data, sendsFromOwnPhone, smsQuota?.totalRemaining);
+
+  // Late customers are who the reminder is for: opening them ticks them all,
+  // up to the SMS left. Nothing is sent before the button and its question.
+  const changeDebtorType = (type: DebtorType) => {
+    if (type === debtorType) return;
+    setDebtorType(type);
+    setBulkSummary(null);
+    setSelected(
+      type === "overdue" && capabilities.canSendBulk
+        ? selectEligibleRecipients(overdue, sendLimit)
+        : new Set(),
+    );
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
+
+  // The SMS left ran out before the list did.
+  const limitFilled = sendLimit !== null && selected.size >= sendLimit && sendLimit < selectableCount;
 
   const toggle = useCallback(
     (id: number) =>
       setSelected((current) => toggleRecipientSelection(current, id)),
     [],
   );
+  // Everyone on the list that is open, up to the SMS left.
+  const toggleAll = () => {
+    if (selected.size) setSelected(new Set());
+    else if (sendLimit !== 0) setSelected(selectEligibleRecipients(rows, sendLimit));
+    else if (sendsFromOwnPhone) showToast(t("sms.ownDeviceLimitReached"), "info");
+    else openUpgradeModal();
+  };
   const keyExtractor = useCallback((item: SmsRecipient) => String(item.id), []);
   // Runs only once the owner's phone is known to be verified. It must not ask
   // again: after verification it is invoked from a closure created before the
@@ -478,15 +525,20 @@ function ClientSmsContent({
             ) : null}
           </View>
         ) : null}
+        {canFilter ? (
+          <View style={styles.tabs}>
+            <DebtorTabs compact value={debtorType} counts={tabCounts} onChange={changeDebtorType} />
+          </View>
+        ) : null}
         <View style={styles.summary}>
-          <Text style={styles.summaryText}>{t("sms.count", { count })}</Text>
-          {capabilities.canSendBulk && hasSelectableRecipients ? (
+          <Text style={styles.summaryText}>
+            {canFilter ? t("sms.sendableCount", { count: selectableCount }) : t("sms.count", { count })}
+          </Text>
+          {capabilities.canSendBulk && selectableCount ? (
             <Pressable
-              onPress={() =>
-                setSelected(
-                  selected.size ? new Set() : selectEligibleRecipients(rows),
-                )
-              }
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={toggleAll}
             >
               <Text style={styles.selectAll}>
                 {selected.size ? t("sms.cancelSelection") : t("sms.selectAll")}
@@ -551,6 +603,7 @@ function ClientSmsContent({
           />
         ) : (
           <FlatList
+            ref={listRef}
             data={rows}
             keyExtractor={keyExtractor}
             renderItem={renderRecipient}
@@ -570,12 +623,16 @@ function ClientSmsContent({
                 title={
                   debouncedSearch
                     ? t("sms.searchEmptyTitle")
-                    : t("sms.emptyTitle")
+                    : showsOverdue
+                      ? t("reports.overdueEmpty")
+                      : t("sms.emptyTitle")
                 }
                 description={
                   debouncedSearch
                     ? t("sms.searchEmptyDescription")
-                    : t("sms.emptyDescription")
+                    : showsOverdue
+                      ? t("reports.overdueEmptyHint")
+                      : t("sms.emptyDescription")
                 }
               />
             }
@@ -603,7 +660,7 @@ function ClientSmsContent({
                 {t("sms.selectedCount", { count: selected.size })}
               </Text>
               <Text style={styles.footerHint} numberOfLines={2}>
-                {t("sms.selectedHint")}
+                {limitFilled ? t("sms.selectedLimit", { count: selectableCount }) : t("sms.selectedHint")}
               </Text>
             </View>
             <PrimaryButton
@@ -790,6 +847,7 @@ const createStyles = (theme: AppTheme) =>
       fontWeight: "800",
     },
     pressed: { opacity: 0.72 },
+    tabs: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
     summary: {
       minHeight: ms(16),
       paddingBottom: spacing.sm,

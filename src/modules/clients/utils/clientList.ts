@@ -15,13 +15,12 @@ function createdAtTimestamp(customer: Customer) {
 export function sortCustomerList(
   items: readonly CustomerListItem[],
 ): CustomerListItem[] {
-  return [...items].sort((left, right) => {
-    const createdAtDifference =
-      createdAtTimestamp(right.customer) - createdAtTimestamp(left.customer);
-    if (createdAtDifference !== 0) return createdAtDifference;
-
-    return right.customer.id - left.customer.id;
-  });
+  // Each date is read once: inside the comparison it was read again for every
+  // pair, which a big list felt each time a customer changed.
+  return items
+    .map((item) => ({ item, createdAt: createdAtTimestamp(item.customer) }))
+    .sort((left, right) => right.createdAt - left.createdAt || right.item.customer.id - left.item.customer.id)
+    .map(({ item }) => item);
 }
 
 export function getClientResultCount(

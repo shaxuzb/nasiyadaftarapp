@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 // @ts-expect-error Standalone Node test imports the TypeScript module directly.
-import { getOwnDeviceStatus } from "./ownDeviceStatus.ts";
+import { getOwnDeviceStatus, getSmsSendLimit } from "./ownDeviceStatus.ts";
 
 const sim = (overrides: Record<string, unknown> = {}) => ({
   id: 1, deviceCode: "D1", slot: 0, name: "", organizationId: 1, organizationName: "",
@@ -44,5 +44,13 @@ assert.deepEqual(
   { kind: "ready", remainingToday: 45, online: true },
   "The first phone, as on the settings screen",
 );
+
+/* How many may be ticked: the package's SMS, or what the shop's own phone may still send. */
+
+assert.equal(getSmsSendLimit([device()], false, 12), 12, "The package's, whatever the phone says");
+assert.equal(getSmsSendLimit(undefined, false, null), null, "Unlimited");
+assert.equal(getSmsSendLimit([device()], true, 0), 45, "An empty package does not stop the phone");
+assert.equal(getSmsSendLimit([device({ sims: [sim({ remainingToday: 0 })] })], true, 99), 0);
+assert.equal(getSmsSendLimit([device({ online: false })], true, 5), null, "Not known: SMS wait in the queue");
 
 console.log("Own device SMS status tests passed");

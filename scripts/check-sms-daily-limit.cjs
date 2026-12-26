@@ -52,6 +52,17 @@ try {
     "The flag must also be read under its isSmsSentToday spelling",
   );
 
+  /* What is late now, and whether the server says it at all. */
+
+  assert.equal(page.knowsOverdue, false, "An older server does not say who is late");
+  const late = parseSmsRecipients({ results: [
+    { id: 1, overdueAmount: 500000, overdueDays: 38, overdueBalance: 9 },
+    { id: 2, overdueAmount: 0, overdueDays: 0 },
+  ] });
+  assert.equal(late.knowsOverdue, true);
+  assert.equal(parseSmsRecipients({ count: 0, results: [] }).knowsOverdue, null, "An empty list does not tell");
+  assert.deepEqual([late.results[0].overdueAmount, late.results[0].overdueDays], [500000, 38], "Not the blacklist's overdueBalance");
+
   /* 2. The row says "sent today" where the reason goes, not "can't send". */
 
   const row = read("src/modules/client-sms/components/SmsRecipientRow.tsx");
@@ -105,7 +116,7 @@ try {
   );
   // The bar under a selection: the words give way and wrap, the button keeps
   // its size. A longer language once pushed the button off the screen.
-  assert.match(screen, /<View style=\{styles\.footerCopy\}>[\s\S]{0,300}?numberOfLines=\{2\}>\s*\{t\("sms\.selectedHint"\)\}/);
+  assert.match(screen, /<View style=\{styles\.footerCopy\}>[\s\S]{0,300}?numberOfLines=\{2\}>\s*\{limitFilled \? t\("sms\.selectedLimit", \{ count: selectableCount \}\) : t\("sms\.selectedHint"\)\}/);
   assert.match(screen, /footerCopy: \{ flex: 1, minWidth: 0 \},/);
   assert.match(screen, /footerButton: \{ minHeight: 43, minWidth: 133, flexShrink: 0 \},/);
   assert.doesNotMatch(

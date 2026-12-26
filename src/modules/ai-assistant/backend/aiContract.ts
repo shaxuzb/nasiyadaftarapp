@@ -683,6 +683,8 @@ export type AiErrorKey =
   | "ai.errors.quota"
   | "ai.errors.planLimit"
   | "ai.errors.network"
+  | "ai.errors.offline"
+  | "ai.errors.serverDown"
   | "ai.errors.failed"
   | "ai.errors.tooShort"
   | "ai.errors.tooLong"
@@ -717,6 +719,20 @@ export function aiErrorKey(error: unknown): AiErrorKey {
   if (status === 404) return "ai.errors.unavailable";
   return status >= 500 ? "ai.errors.busy" : "ai.errors.failed";
 }
+
+/**
+ * Why the assistant cannot be reached, said as it is: no internet on the phone,
+ * or the server down with the internet fine. An answer of its own (a limit, no
+ * data) stays what it is.
+ */
+export function withConnection(key: AiErrorKey, problem: "noInternet" | "serverDown" | null): AiErrorKey {
+  if (!problem || (key !== "ai.errors.network" && key !== "ai.errors.busy")) return key;
+  return problem === "noInternet" ? "ai.errors.offline" : "ai.errors.serverDown";
+}
+
+/** The answer never came, or the server was not there to give one. */
+export const isUnreachable = (key: string | null) =>
+  key === "ai.errors.offline" || key === "ai.errors.serverDown" || key === "ai.errors.network";
 
 /** The assistant writes Uzbek and Russian; other app languages get Russian. */
 export function aiLanguage(locale: string): "uz" | "ru" {

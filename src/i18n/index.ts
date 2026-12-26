@@ -1,3 +1,7 @@
+import { MONTH_SHORT_KEYS } from "./calendarLabels";
+import { provideMonthNames } from "./formatters";
+import { createTranslator } from "./translate";
+
 export {
   DEFAULT_LOCALE,
   LANGUAGE_STORAGE_KEY,
@@ -29,3 +33,5 @@ export {
 } from "./formatters";
 export { LanguageProvider, useTranslation } from "./LanguageContext";
 export { getLocalizedApiErrorMessage } from "./apiErrors";
+
+provideMonthNames((locale) => MONTH_SHORT_KEYS.map(createTranslator(locale) as (key: string) => string));

@@ -5,13 +5,13 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import type { SheetRenderProps } from "../../../bottom-sheet/types";
 import { useAuth } from "../../../context/AuthContext";
-import { getCurrentNetworkStatus } from "../../../core/network/networkState";
 import { getOrganizationQueryScope } from "../../../core/query/organizationScope";
 import { useTheme } from "../../../hooks/useTheme";
 import { useTranslation, type TranslateKey } from "../../../i18n";
 import type { AppTheme } from "../../../types";
 import { hapticError, hapticSuccess, hapticTap } from "../../../utils/haptics";
 import { useMoney } from "../../currency/hooks/useMoney";
+import { currentConnectionProblem } from "../../offline/state/connectionNotice";
 import {
   activeWarnings,
   aiErrorKey,
@@ -19,6 +19,7 @@ import {
   isEmptyProposal,
   openQuestion,
   otherClientNamed,
+  withConnection,
   type VoiceClient,
   type VoiceProposal,
 } from "../backend/aiContract";
@@ -116,7 +117,7 @@ export function TransactionVoiceAssist({
         if (controller.signal.aborted) return;
         hapticError();
         noteAiFailure(queryClient, scope, error);
-        setState({ kind: "error", key: aiErrorKey(error) });
+        setState({ kind: "error", key: withConnection(aiErrorKey(error), currentConnectionProblem()) });
       }
     },
     [locale, onFill, queryClient, scope],
@@ -129,8 +130,10 @@ export function TransactionVoiceAssist({
 
   const start = async () => {
     if (disabled || starting.current) return;
-    if (getCurrentNetworkStatus() === "offline") {
-      setState({ kind: "error", key: "ai.errors.offline" });
+    // Told before speaking, not after.
+    const problem = currentConnectionProblem();
+    if (problem) {
+      setState({ kind: "error", key: withConnection("ai.errors.network", problem) });
       return;
     }
     hapticTap();

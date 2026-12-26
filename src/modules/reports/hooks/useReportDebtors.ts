@@ -45,6 +45,8 @@ export function useReportDebtors(type: DebtorType, wanted: boolean) {
     unavailable: pages !== undefined && pages[0] === null,
     error: query.error,
     isPending: query.isPending,
+    /** Nothing read yet and no internet: it loads by itself once back online. */
+    waitingForInternet: query.isPending && query.fetchStatus === "paused",
     refetch: query.refetch,
     fetchNextPage: query.fetchNextPage,
     hasNextPage: query.hasNextPage,

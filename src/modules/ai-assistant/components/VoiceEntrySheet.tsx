@@ -9,7 +9,6 @@ import type { SheetRenderProps } from "../../../bottom-sheet/types";
 import { useApp } from "../../../context/AppContext";
 import { useAuth } from "../../../context/AuthContext";
 import { useToast } from "../../../context/ToastContext";
-import { getCurrentNetworkStatus } from "../../../core/network/networkState";
 import { getOrganizationQueryScope } from "../../../core/query/organizationScope";
 import { useTheme } from "../../../hooks/useTheme";
 import { getLocalizedApiErrorMessage, useTranslation, type TranslateKey } from "../../../i18n";
@@ -18,9 +17,9 @@ import { getInitials } from "../../../utils";
 import { hapticError, hapticSuccess, hapticTap } from "../../../utils/haptics";
 import type { Customer } from "../../clients/types";
 import { useMoney } from "../../currency/hooks/useMoney";
-import { requireInternet } from "../../offline/state/connectionNotice";
+import { currentConnectionProblem, requireInternet } from "../../offline/state/connectionNotice";
 import { parseVoice } from "../backend/aiApi";
-import { aiErrorKey, aiLanguage, isEmptyProposal, readVoiceProposal, withClient, type VoiceClient, type VoiceProposal } from "../backend/aiContract";
+import { aiErrorKey, aiLanguage, isEmptyProposal, readVoiceProposal, withClient, withConnection, type VoiceClient, type VoiceProposal } from "../backend/aiContract";
 import { transactionFormFor } from "../backend/openTransaction";
 import { noteAiFailure } from "../backend/useAiAvailability";
 import { noteAiQuota, useAiLimit, useAiQuota } from "../backend/useAiQuota";
@@ -145,7 +144,7 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
       } catch (error) {
         if (controller.signal.aborted) return;
         noteAiFailure(queryClient, scope, error);
-        fail(aiErrorKey(error));
+        fail(withConnection(aiErrorKey(error), currentConnectionProblem()));
       }
     },
     [fail, locale, openForm, queryClient, scope],
@@ -156,8 +155,10 @@ export function VoiceEntrySheet({ props, closeSheet, openSheet, setDismissLocked
   const ready = recorder.status === "recording";
 
   const listen = useCallback(async () => {
-    if (getCurrentNetworkStatus() === "offline") {
-      fail("ai.errors.offline");
+    // Told before speaking, not after.
+    const problem = currentConnectionProblem();
+    if (problem) {
+      fail(withConnection("ai.errors.network", problem));
       return;
     }
     if (!(await canUse())) {

@@ -5,6 +5,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "../../../hooks/useTheme";
 import { useTranslation, type TranslateKey } from "../../../i18n";
 import type { AppTheme } from "../../../types";
+import { isUnreachable } from "../backend/aiContract";
 import { ms } from "../../../theme/scale";
 
 /** The assistant itself is down or used up; other problems need no headline. */
@@ -20,7 +21,7 @@ export const canRetry = (key: TranslateKey) =>
 
 const iconFor = (key: TranslateKey): React.ComponentProps<typeof Ionicons>["name"] => {
   if (key === "ai.errors.quota" || key === "ai.errors.planLimit") return "hourglass-outline";
-  if (key === "ai.errors.busy" || key === "ai.errors.network" || key === "ai.errors.offline") return "cloud-offline-outline";
+  if (key === "ai.errors.busy" || isUnreachable(key)) return "cloud-offline-outline";
   if (key === "ai.analysis.noData") return "document-text-outline";
   return "alert-circle-outline";
 };

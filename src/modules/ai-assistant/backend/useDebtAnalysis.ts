@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "../../../context/AuthContext";
+import { useNetworkStatus } from "../../../core/network/NetworkProvider";
 import { getOrganizationQueryScope } from "../../../core/query/organizationScope";
 import { useTranslation } from "../../../i18n";
+import { currentConnectionProblem, requireServer } from "../../offline/state/connectionNotice";
 import { getAnalysis, startAnalysis, type AnalysisTarget } from "./aiApi";
-import { aiErrorKey, aiLanguage, type AiErrorKey, type AnalysisOverview, type AnalysisText, type DebtMetrics } from "./aiContract";
+import { aiErrorKey, aiLanguage, withConnection, type AiErrorKey, type AnalysisOverview, type AnalysisText, type DebtMetrics } from "./aiContract";
 import { noteAiFailure } from "./useAiAvailability";
 import { noteAiQuota } from "./useAiQuota";
 
@@ -36,6 +38,7 @@ export function useDebtAnalysis(target: AnalysisTarget): DebtAnalysis {
   const { locale } = useTranslation();
   const language = aiLanguage(locale);
   const queryClient = useQueryClient();
+  const { isOffline } = useNetworkStatus();
   const id = target.kind === "client" ? target.id : 0;
 
   const start = useQuery({
@@ -83,27 +86,45 @@ export function useDebtAnalysis(target: AnalysisTarget): DebtAnalysis {
       (query.state.data && query.state.data.state !== "running") || query.state.errorUpdateCount >= MAX_POLL_ERRORS ? false : pace,
   });
 
+  const retry = () => {
+    if (!requireServer(retry)) return;
+    setExpired("");
+    void queryClient.removeQueries({ queryKey: ["ai-analysis-job", scope, jobId, language] });
+    void start.refetch();
+  };
+
   const [asking, setAsking] = useState(false);
   const [againNote, setAgainNote] = useState<DebtAnalysis["againNote"]>(null);
   const again = async () => {
     if (asking) return;
+    // Without the internet the request would only wait, with nothing said.
+    const problem = currentConnectionProblem();
+    if (problem) {
+      setAgainNote(withConnection("ai.errors.network", problem));
+      return;
+    }
     setAsking(true);
     setAgainNote(null);
     const { data, error } = await start.refetch();
     setAsking(false);
-    setAgainNote(error ? aiErrorKey(error) : data?.cached ? "same" : null);
+    setAgainNote(error ? withConnection(aiErrorKey(error), currentConnectionProblem()) : data?.cached ? "same" : null);
   };
 
   const text = start.data?.result ?? poll.data?.result ?? null;
   const gaveUp = running && (expired === jobId || poll.data?.state === "failed" || poll.errorUpdateCount >= MAX_POLL_ERRORS);
   const failed = !text && (start.data?.state === "failed" || gaveUp);
-  const stage = start.isFetching && (!start.data || failed)
-    ? "collecting"
-    : running && !text && !gaveUp
-      ? (poll.data ?? start.data)?.queued
-        ? "queued"
-        : "writing"
-      : null;
+  // With no internet a request is held back, neither running nor failed: said
+  // here, and it goes on by itself once the phone is connected again.
+  const offline = isOffline && !text;
+  const stage = offline
+    ? null
+    : start.isFetching && (!start.data || failed)
+      ? "collecting"
+      : running && !text && !gaveUp
+        ? (poll.data ?? start.data)?.queued
+          ? "queued"
+          : "writing"
+        : null;
   return {
     // Only the first answer carries the figures; the ones after it, the words.
     metrics: start.data?.metrics ?? null,
@@ -112,16 +133,14 @@ export function useDebtAnalysis(target: AnalysisTarget): DebtAnalysis {
     stage,
     error: stage || text
       ? null
-      : start.error
-        ? aiErrorKey(start.error)
-        : failed
-          ? (poll.data?.problem ?? start.data?.problem ?? "ai.errors.busy")
-          : null,
-    retry: () => {
-      setExpired("");
-      void queryClient.removeQueries({ queryKey: ["ai-analysis-job", scope, jobId, language] });
-      void start.refetch();
-    },
+      : offline
+        ? "ai.errors.offline"
+        : start.error
+          ? withConnection(aiErrorKey(start.error), currentConnectionProblem())
+          : failed
+            ? (poll.data?.problem ?? start.data?.problem ?? withConnection("ai.errors.busy", currentConnectionProblem()))
+            : null,
+    retry,
     again: () => void again(),
     asking,
     againNote,

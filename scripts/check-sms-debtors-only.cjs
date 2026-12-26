@@ -1,7 +1,8 @@
 // The SMS screen lists the customers a debt reminder can go to: those who owe
 // something. That is built in, not a filter chip. The three chips it used to
 // have (blacklist, debtor, "SMS possible") are gone, and so is the unused
-// "filter debtors" button the search bar carried.
+// "filter debtors" button the search bar carried. Since the server says who is
+// late, two tabs (biggest debts, late) sit above the list, as on the report.
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -16,7 +17,7 @@ const ru = read("src/i18n/translations/ru.ts");
 
 assert.match(
   sms,
-  /const queryFilters = useMemo<SmsRecipientFilters>\(\s*\(\) => \(\{\s*search: debouncedSearch \|\| undefined,\s*hasDebt: true,\s*\}\),\s*\[debouncedSearch\],\s*\);/,
+  /const queryFilters = useMemo<SmsRecipientFilters>\(\s*\(\) => \(\{\s*search: debouncedSearch \|\| undefined,\s*hasDebt: true,\s*type: "top",\s*\}\),\s*\[debouncedSearch\],\s*\);/,
   "The recipients request always asks for customers with a debt",
 );
 assert.match(sms, /useSmsRecipients\(queryFilters\)/);
@@ -37,6 +38,19 @@ for (const [name, source] of [["uz.ts", uz], ["ru.ts", ru]]) {
   );
 }
 
+/* The late tab is cut out of the loaded list, only where the server says who
+   is late: an older one ignores the filter, and would have everyone ticked. */
+
+assert.match(sms, /const \[canFilter, setCanFilter\] = useState\(false\);\s*if \(knowsOverdue !== null && knowsOverdue !== canFilter\) setCanFilter\(knowsOverdue\);/);
+assert.match(sms, /\{canFilter \? \(\s*<View style=\{styles\.tabs\}>\s*<DebtorTabs compact /);
+assert.match(sms, /const showsOverdue = canFilter && debtorType === "overdue";/);
+assert.match(
+  sms,
+  /type === "overdue" && capabilities\.canSendBulk\s*\? selectEligibleRecipients\(overdue, sendLimit\)\s*: new Set\(\)/,
+  "Opening the late tab ticks the late ones, up to the SMS left; leaving it ticks nobody",
+);
+assert.match(sms, /setSelected\(selectEligibleRecipients\(rows, sendLimit\)\)/, "Select all follows the open tab and the limit");
+
 /* The screen says what it is showing, and an empty list says why. */
 
 assert.match(uz, /    count: "\{count\} ta qarzdor mijoz",/);
@@ -46,7 +60,7 @@ assert.match(ru, /    emptyTitle: "Должников нет",/);
 assert.doesNotMatch(uz, /filterlarni o'zgartirib/, "The empty state must not point at filters that do not exist");
 assert.match(
   sms,
-  /title=\{\s*debouncedSearch\s*\? t\("sms\.searchEmptyTitle"\)\s*: t\("sms\.emptyTitle"\)\s*\}/,
+  /title=\{\s*debouncedSearch\s*\? t\("sms\.searchEmptyTitle"\)\s*: showsOverdue\s*\? t\("reports\.overdueEmpty"\)\s*: t\("sms\.emptyTitle"\)\s*\}/,
   "No debtors and nothing found are different things to say",
 );
 

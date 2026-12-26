@@ -22,17 +22,12 @@ function summaryOf(insight: CustomerInsight, t: Translate): string {
   return parts.join(" ");
 }
 
-/**
- * Everything the summary is built from, on one screen: the level and two
- * sentences, three numbers, the last six months, the main facts and one tip.
- */
-export function CustomerInsightSheet({ props, closeSheet }: SheetRenderProps<"customerInsight">) {
+/** The same summary without a sheet of its own, for the analysis when the server cannot be asked. */
+export function CustomerInsightBody({ insight, balance }: { insight: CustomerInsight; balance?: number }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const money = useMoney();
-  const { insight, customerName, balance } = props;
   const look = insightLook(insight.level, theme);
   const days = (count: number) => t("insight.stats.days", { count });
 
@@ -85,6 +80,112 @@ export function CustomerInsightSheet({ props, closeSheet }: SheetRenderProps<"cu
     state === "ok" ? t("insight.months.ok") : state === "late" ? t("insight.months.late") : t("insight.months.none");
 
   return (
+    <>
+      <View style={[styles.hero, { backgroundColor: look.tint }]}>
+        <View style={styles.heroTop}>
+          <View style={[styles.heroMark, { backgroundColor: look.color }]}>
+            <Ionicons name={look.icon} size={22} color="#ffffff" />
+          </View>
+          <View style={styles.heroCopy}>
+            <Text style={[styles.heroLevel, { color: look.color }]}>
+              {insightLevelLabel(insight.level, t)}
+            </Text>
+            {insight.score > 0 ? (
+              <View
+                accessible
+                accessibilityLabel={t("insight.meter", { count: insight.score })}
+                style={styles.meter}
+              >
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <View
+                    key={i}
+                    style={[styles.meterStep, { backgroundColor: i < insight.score ? look.color : theme.border }]}
+                  />
+                ))}
+              </View>
+            ) : null}
+          </View>
+        </View>
+        <Text style={styles.summary}>{summaryOf(insight, t)}</Text>
+      </View>
+
+      <View style={styles.stats}>
+        {stats.map((stat) => (
+          <View key={stat.key} style={styles.stat}>
+            <Text style={[styles.statValue, { color: stat.color }]} numberOfLines={1} adjustsFontSizeToFit>
+              {stat.value}
+            </Text>
+            <Text style={styles.statLabel}>{stat.label}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.monthsHead}>
+          <Text style={styles.cardTitle}>{t("insight.months.title")}</Text>
+          <View style={styles.legend}>
+            {(["ok", "late"] as const).map((state) => (
+              <View key={state} style={styles.legendItem}>
+                <View style={[styles.legendDot, { backgroundColor: monthColor(state) }]} />
+                <Text style={styles.legendText}>{monthLabel(state)}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+        <View style={styles.months}>
+          {insight.months.map((month, index) => {
+            const name = t(MONTH_SHORT_KEYS[month.month]);
+            return (
+              <View
+                key={`${index}-${month.month}`}
+                accessible
+                accessibilityLabel={`${name}: ${monthLabel(month.state)}`}
+                style={styles.month}
+              >
+                <View style={[styles.monthBar, { backgroundColor: monthColor(month.state) }]} />
+                <Text style={styles.monthName} numberOfLines={1}>
+                  {name}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={styles.facts}>
+        {facts.map((fact, index) => (
+          <View key={fact.key} style={[styles.fact, index > 0 && styles.factBorder]}>
+            <Text style={styles.factLabel}>{fact.label}</Text>
+            <Text style={[styles.factValue, { color: fact.color }]} numberOfLines={1}>
+              {fact.value}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.advice}>
+        <Ionicons name="bulb-outline" size={20} color={theme.warningColor} />
+        <View style={styles.adviceCopy}>
+          <Text style={styles.adviceTitle}>{t("insight.advice.title")}</Text>
+          <Text style={styles.adviceText}>{t(`insight.advice.${insight.level}` as TranslateKey)}</Text>
+        </View>
+      </View>
+    </>
+  );
+}
+
+/**
+ * Everything the summary is built from, on one screen: the level and two
+ * sentences, three numbers, the last six months, the main facts and one tip.
+ */
+export function CustomerInsightSheet({ props, closeSheet }: SheetRenderProps<"customerInsight">) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
+  const { insight, customerName, balance } = props;
+
+  return (
     <View style={styles.root}>
       <View style={styles.header}>
         <View style={styles.aiMark}>
@@ -111,95 +212,7 @@ export function CustomerInsightSheet({ props, closeSheet }: SheetRenderProps<"cu
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.hero, { backgroundColor: look.tint }]}>
-          <View style={styles.heroTop}>
-            <View style={[styles.heroMark, { backgroundColor: look.color }]}>
-              <Ionicons name={look.icon} size={22} color="#ffffff" />
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={[styles.heroLevel, { color: look.color }]}>
-                {insightLevelLabel(insight.level, t)}
-              </Text>
-              {insight.score > 0 ? (
-                <View
-                  accessible
-                  accessibilityLabel={t("insight.meter", { count: insight.score })}
-                  style={styles.meter}
-                >
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <View
-                      key={i}
-                      style={[styles.meterStep, { backgroundColor: i < insight.score ? look.color : theme.border }]}
-                    />
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          </View>
-          <Text style={styles.summary}>{summaryOf(insight, t)}</Text>
-        </View>
-
-        <View style={styles.stats}>
-          {stats.map((stat) => (
-            <View key={stat.key} style={styles.stat}>
-              <Text style={[styles.statValue, { color: stat.color }]} numberOfLines={1} adjustsFontSizeToFit>
-                {stat.value}
-              </Text>
-              <Text style={styles.statLabel}>{stat.label}</Text>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.card}>
-          <View style={styles.monthsHead}>
-            <Text style={styles.cardTitle}>{t("insight.months.title")}</Text>
-            <View style={styles.legend}>
-              {(["ok", "late"] as const).map((state) => (
-                <View key={state} style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: monthColor(state) }]} />
-                  <Text style={styles.legendText}>{monthLabel(state)}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-          <View style={styles.months}>
-            {insight.months.map((month, index) => {
-              const name = t(MONTH_SHORT_KEYS[month.month]);
-              return (
-                <View
-                  key={`${index}-${month.month}`}
-                  accessible
-                  accessibilityLabel={`${name}: ${monthLabel(month.state)}`}
-                  style={styles.month}
-                >
-                  <View style={[styles.monthBar, { backgroundColor: monthColor(month.state) }]} />
-                  <Text style={styles.monthName} numberOfLines={1}>
-                    {name}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={styles.facts}>
-          {facts.map((fact, index) => (
-            <View key={fact.key} style={[styles.fact, index > 0 && styles.factBorder]}>
-              <Text style={styles.factLabel}>{fact.label}</Text>
-              <Text style={[styles.factValue, { color: fact.color }]} numberOfLines={1}>
-                {fact.value}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.advice}>
-          <Ionicons name="bulb-outline" size={20} color={theme.warningColor} />
-          <View style={styles.adviceCopy}>
-            <Text style={styles.adviceTitle}>{t("insight.advice.title")}</Text>
-            <Text style={styles.adviceText}>{t(`insight.advice.${insight.level}` as TranslateKey)}</Text>
-          </View>
-        </View>
+        <CustomerInsightBody insight={insight} balance={balance} />
       </BottomSheetScrollView>
     </View>
   );

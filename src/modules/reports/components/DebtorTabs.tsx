@@ -17,9 +17,11 @@ interface Props {
   /** Null until the server has answered once. */
   counts: Record<DebtorType, number> | null;
   onChange(type: DebtorType): void;
+  /** Lower, for a screen with much above its list. */
+  compact?: boolean;
 }
 
-export const DebtorTabs = memo(function DebtorTabs({ value, counts, onChange }: Props) {
+export const DebtorTabs = memo(function DebtorTabs({ value, counts, onChange, compact = false }: Props) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { t } = useTranslation();
@@ -33,8 +35,9 @@ export const DebtorTabs = memo(function DebtorTabs({ value, counts, onChange }: 
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={counts ? `${t(label)}, ${counts[type]}` : t(label)}
+            hitSlop={compact ? { top: 5, bottom: 5 } : undefined}
             onPress={() => onChange(type)}
-            style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && !on && styles.pressed]}
+            style={({ pressed }) => [styles.tab, compact && styles.tabCompact, on && styles.tabOn, pressed && !on && styles.pressed]}
           >
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.label, on && styles.labelOn]}>
               {t(label)}
@@ -53,6 +56,7 @@ const createStyles = (theme: AppTheme) =>
       borderColor: theme.border, backgroundColor: theme.surface },
     tab: { flex: 1, minWidth: 0, minHeight: ms(42), flexDirection: "row", alignItems: "center", justifyContent: "center",
       gap: ms(5), paddingHorizontal: ms(6), borderRadius: ms(11) },
+    tabCompact: { minHeight: ms(34) },
     tabOn: { backgroundColor: theme.primaryLight },
     label: { flexShrink: 1, color: theme.textSecondary, fontSize: ms(13), lineHeight: ms(18), fontWeight: "700" },
     labelOn: { color: theme.primary },

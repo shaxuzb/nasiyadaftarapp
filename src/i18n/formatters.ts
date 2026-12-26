@@ -31,6 +31,8 @@ const SUM_LABELS: Record<Locale, string> = {
   tk: "som",
 };
 
+const pad2 = (value: number) => String(value).padStart(2, "0");
+
 const numberFormatters = new Map<string, Intl.NumberFormat>();
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -56,6 +58,25 @@ function getDateFormatter(locale: Locale): Intl.DateTimeFormat {
   });
   dateFormatters.set(tag, formatter);
   return formatter;
+}
+
+/** The app's own short month names, January first. Set by the i18n index. */
+let monthNamesOf: ((locale: Locale) => readonly string[]) | null = null;
+
+export function provideMonthNames(source: (locale: Locale) => readonly string[]): void {
+  monthNamesOf = source;
+}
+
+/**
+ * The day in the app's language. A phone whose Intl does not know it (Uzbek on
+ * many Androids) would write the month in the phone's own language, Russian
+ * in an Uzbek app, so there the app's own month names are used.
+ */
+export function writeDay(date: Date, locale: Locale, formatter: Pick<Intl.DateTimeFormat, "format" | "resolvedOptions">): string {
+  if (formatter.resolvedOptions().locale.split("-")[0] === locale) return formatter.format(date);
+  const month = monthNamesOf?.(locale)[date.getMonth()];
+  if (!month || Number.isNaN(date.getTime())) return formatter.format(date);
+  return `${pad2(date.getDate())} ${month} ${date.getFullYear()}`;
 }
 
 export function formatLocalizedNumber(value: number, locale: Locale): string {
@@ -139,10 +160,8 @@ export function formatLocalizedDate(
   locale: Locale,
 ): string {
   const date = value instanceof Date ? value : new Date(value);
-  return getDateFormatter(locale).format(date);
+  return writeDay(date, locale, getDateFormatter(locale));
 }
-
-const pad2 = (value: number) => String(value).padStart(2, "0");
 
 // "2026-10-21", "2026-10-21T15:07:00", "2026-10-21 15:07", with or without
 // seconds, fraction or zone after.
@@ -163,14 +182,15 @@ export function formatLocalizedDateTime(
 ): string {
   if (typeof value !== "string") {
     const date = value instanceof Date ? value : new Date(value);
-    return `${getDateFormatter(locale).format(date)}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+    return `${formatLocalizedDate(date, locale)}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
   }
   const match = SERVER_DATE_TIME.exec(value.trim());
   // Some other shape: the date, as everywhere before.
   if (!match) return formatLocalizedDate(value, locale);
   const [, year, month, day, hours, minutes] = match;
-  const datePart = getDateFormatter(locale).format(
+  const datePart = formatLocalizedDate(
     new Date(Number(year), Number(month) - 1, Number(day)),
+    locale,
   );
   return hours === undefined ? datePart : `${datePart}, ${hours}:${minutes}`;
 }

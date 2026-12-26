@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 // @ts-expect-error Standalone Node test imports the TypeScript module directly.
-import { activeWarnings, aiErrorKey, availabilityFrom, isAiRoute, isEmptyProposal, otherClientNamed, readAnalysisJob, readOverduePage, readQuota, readVoiceProposal, readableAmounts, shownTone, splitLead, openQuestion, withClient } from "./aiContract.ts";
+import { activeWarnings, aiErrorKey, availabilityFrom, isAiRoute, isEmptyProposal, otherClientNamed, readAnalysisJob, readOverduePage, readQuota, readVoiceProposal, readableAmounts, shownTone, splitLead, openQuestion, withClient, withConnection, isUnreachable } from "./aiContract.ts";
 
 const TODAY = "2026-12-15";
 const answer = {
@@ -94,6 +94,14 @@ assert.equal(aiErrorKey(http(429, "ai_plan_limit_exceeded")), "ai.errors.planLim
 assert.equal(aiErrorKey(http(422, "no_data")), "ai.analysis.noData");
 assert.equal(aiErrorKey({ code: "ECONNABORTED" }), "ai.errors.busy");
 assert.equal(aiErrorKey({ code: "ERR_NETWORK" }), "ai.errors.network");
+
+assert.equal(withConnection("ai.errors.network", "noInternet"), "ai.errors.offline");
+assert.equal(withConnection("ai.errors.busy", "serverDown"), "ai.errors.serverDown");
+assert.equal(withConnection("ai.errors.network", null), "ai.errors.network");
+assert.equal(withConnection("ai.errors.planLimit", "noInternet"), "ai.errors.planLimit");
+assert.equal(isUnreachable("ai.errors.serverDown"), true);
+assert.equal(isUnreachable("ai.errors.busy"), false);
+assert.equal(isUnreachable(null), false);
 
 assert.equal(isAiRoute("/debt/voice-parse"), true);
 assert.equal(isAiRoute("/ai/quota"), true);

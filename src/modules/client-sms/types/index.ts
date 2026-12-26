@@ -3,7 +3,17 @@ export interface PagedResult<T> {
   results: T[];
 }
 
+export interface SmsRecipientsPage extends PagedResult<SmsRecipient> {
+  /**
+   * The server says what is past its date; one that does not cannot be
+   * filtered by it. Null: an empty list does not tell.
+   */
+  knowsOverdue: boolean | null;
+}
+
 export interface SmsRecipientFilters {
+  /** "top": the biggest debts first. A server without it ignores it. */
+  type?: "top" | "overdue";
   search?: string;
   blacklisted?: boolean;
   hasDebt?: boolean;
@@ -31,7 +41,11 @@ export interface SmsRecipient {
   fullName: string;
   phone: string;
   currentBalance: number;
+  /** For the blacklist. What is late now is overdueAmount. */
   overdueBalance: number;
+  /** The part of the debt past its date; 0 when nothing is late. */
+  overdueAmount: number;
+  overdueDays: number;
   isBlacklisted: boolean;
   blacklistedOrganizationCount: number;
   canSend: boolean;
