@@ -175,7 +175,7 @@ export function StaffSheet({
     closeSheet(() => {
       if (
         navigationRef.isReady() &&
-        navigationRef.getRootState().routeNames.includes("Subscription")
+        navigationRef.getRootState()?.routeNames.includes("Subscription")
       ) {
         navigationRef.navigate("Subscription");
       }

@@ -60,7 +60,7 @@ export function useAiLimit(quota: AiQuota | null, closeSheet: SheetRenderProps<"
   const day = quota?.periodEnd ? formatDateOnly(quota.periodEnd, t) : "";
   const upgrade = () =>
     closeSheet(() => {
-      if (navigationRef.isReady() && navigationRef.getRootState().routeNames.includes("Subscription")) {
+      if (navigationRef.isReady() && navigationRef.getRootState()?.routeNames.includes("Subscription")) {
         navigationRef.navigate("Subscription");
       }
     });

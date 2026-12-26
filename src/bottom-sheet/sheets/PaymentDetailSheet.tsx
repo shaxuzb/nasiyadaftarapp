@@ -132,7 +132,7 @@ export function PaymentDetailSheet({
   const canBuyAgain =
     (order.status === "expired" || order.status === "cancelled" || order.status === "failed") &&
     navigationRef.isReady() &&
-    navigationRef.getRootState().routeNames.includes("Subscription");
+    navigationRef.getRootState()?.routeNames.includes("Subscription") === true;
 
   return (
     <BottomSheetScrollView
