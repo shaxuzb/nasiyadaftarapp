@@ -2,7 +2,7 @@
   "expo": {
     "name": "Qarz Daftar",
     "slug": "NasiyaDaftari",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "icon": "./assets/icon-newyear.png",
     "userInterfaceStyle": "automatic",
@@ -29,7 +29,7 @@
       "buildNumber": "24"
     },
     "android": {
-      "versionCode": 25,
+      "versionCode": 27,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-newyear.png",
         "backgroundColor": "#092A59"

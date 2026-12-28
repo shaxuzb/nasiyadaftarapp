@@ -1,6 +1,7 @@
 import { isValidPublicApiBaseUrl, resolveApiBaseUrl } from "./apiBaseUrl";
+import { cleanEnvValue } from "./envValue";
 
-const configuredApiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+const configuredApiBaseUrl = cleanEnvValue(process.env.EXPO_PUBLIC_API_BASE_URL);
 
 // nasiya-api.crmuz.uz is production, nasiya-test-api.crmuz.uz the test server.
 // To work against the test server, set EXPO_PUBLIC_API_BASE_URL in .env; never
@@ -33,7 +34,7 @@ export function assertPublicRuntimeConfig(): void {
 assertPublicRuntimeConfig();
 
 export const GOOGLE_AUTH_CONFIG = {
-  androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-  iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+  androidClientId: cleanEnvValue(process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID),
+  iosClientId: cleanEnvValue(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID),
+  webClientId: cleanEnvValue(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID),
 };
