@@ -3,13 +3,14 @@ import React, { useCallback, useMemo } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -26,6 +27,7 @@ import { usePaymentHistory } from "../modules/payments/hooks/usePaymentQueries";
 import type { PaymentOrder } from "../modules/payments/types";
 import { spacing, typography } from "../theme";
 import type { AppTheme, RootStackParamList } from "../types";
+import { ms } from "../theme/scale";
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 
@@ -118,7 +120,7 @@ export function PaymentHistoryScreen() {
           initialNumToRender={12}
           maxToRenderPerBatch={10}
           windowSize={5}
-          removeClippedSubviews
+          removeClippedSubviews={Platform.OS === "android"}
           refreshControl={
             <RefreshControl
               refreshing={query.isRefetching}
@@ -142,14 +144,14 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.background },
     header: {
-      minHeight: 56,
+      minHeight: ms(50),
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: spacing.sm,
     },
     back: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
     },
@@ -162,16 +164,16 @@ const createStyles = (theme: AppTheme) =>
     list: { paddingHorizontal: spacing.md, paddingBottom: spacing.xl },
     listEmpty: { flexGrow: 1 },
     row: {
-      minHeight: 72,
+      minHeight: ms(65),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
       paddingVertical: spacing.sm,
     },
     icon: {
-      width: 40,
-      height: 40,
-      borderRadius: 12,
+      width: ms(38),
+      height: ms(38),
+      borderRadius: ms(12),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.primaryLight,
@@ -185,7 +187,7 @@ const createStyles = (theme: AppTheme) =>
     separator: { height: 1, backgroundColor: theme.border },
     center: {
       flex: 1,
-      minHeight: 240,
+      minHeight: ms(216),
       alignItems: "center",
       justifyContent: "center",
       gap: spacing.sm,
@@ -197,12 +199,12 @@ const createStyles = (theme: AppTheme) =>
       textAlign: "center",
     },
     retry: {
-      minHeight: 42,
+      minHeight: ms(42),
       paddingHorizontal: spacing.lg,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 12,
-      backgroundColor: theme.primary,
+      borderRadius: ms(12),
+      backgroundColor: theme.primaryFill,
     },
     retryText: {
       ...typography.bodySmall,

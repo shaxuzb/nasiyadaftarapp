@@ -41,6 +41,7 @@ function load(file, dependencies) {
 
 const accountRoute = load("src/services/accountRoute.ts", {});
 const appHeaders = load("src/services/appHeaders.ts", {});
+const aiContract = load("src/modules/ai-assistant/backend/aiContract.ts", {});
 
 function deferred() {
   let resolve;
@@ -118,6 +119,7 @@ function createClient() {
       reportServerDown: () => env.serverReports.push("down"),
       reportServerUp: () => env.serverReports.push("up"),
     },
+    "../modules/ai-assistant/backend/aiContract": aiContract,
     "../modules/offline/utils/savedData": {
       isServerUnreachable: (error) =>
         Boolean(error?.isAxiosError) && (!error.response || [502, 503, 504].includes(error.response.status)),
@@ -278,6 +280,14 @@ async function main() {
   status.env.network = "offline";
   await assert.rejects(status.env.statusError({ isAxiosError: true }));
   assert.deepEqual(status.env.serverReports, [], "No internet is not the server being down");
+
+  // The assistant switched off (503) or slow (no answer) is not the server down.
+  status.env.network = "online";
+  for (const url of ["/debt/voice-parse", "/reports/ai-analysis", "/clients/5/ai-analysis/job"]) {
+    await assert.rejects(status.env.statusError({ isAxiosError: true, config: { url }, response: { status: 503 } }));
+    await assert.rejects(status.env.statusError({ isAxiosError: true, config: { url } }));
+  }
+  assert.deepEqual(status.env.serverReports, [], "The assistant must never switch the app to offline mode");
 
   console.log("HTTP client: app headers on every request, one refresh per expiry, server status from responses");
 }

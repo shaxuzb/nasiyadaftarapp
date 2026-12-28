@@ -7,7 +7,7 @@ import React, {
   useState,
 } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetFlatList,
@@ -29,6 +29,7 @@ import {
   type PhoneCountry,
 } from "../data/countries";
 import type { CountryCode } from "../utils/phoneNumber";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   selected: CountryCode;
@@ -227,7 +228,7 @@ const CountryRow = memo(function CountryRow({
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     fill: { flex: 1 },
-    background: { backgroundColor: theme.surface, borderRadius: 26 },
+    background: { backgroundColor: theme.surface, borderRadius: ms(26) },
     handle: { backgroundColor: theme.textMuted },
     header: {
       flexDirection: "row",
@@ -238,21 +239,21 @@ const createStyles = (theme: AppTheme) =>
     },
     title: { flex: 1, ...typography.headingMedium, color: theme.text },
     closeButton: {
-      width: 36,
-      height: 36,
+      width: ms(34),
+      height: ms(34),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },
     search: {
-      height: 46,
+      height: ms(43),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.xs,
       marginHorizontal: spacing.md,
       marginBottom: spacing.sm,
-      paddingHorizontal: 12,
+      paddingHorizontal: ms(11),
       borderRadius: radius.md,
       backgroundColor: theme.inputBackground,
     },
@@ -275,16 +276,16 @@ const createStyles = (theme: AppTheme) =>
       paddingBottom: spacing.xs,
     },
     row: {
-      minHeight: 52,
+      minHeight: ms(47),
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
+      gap: ms(11),
       paddingHorizontal: spacing.sm,
       borderRadius: radius.md,
     },
     rowSelected: { backgroundColor: theme.primaryLight },
     pressed: { opacity: 0.7 },
-    flag: { fontSize: 24, lineHeight: 30 },
+    flag: { fontSize: ms(24), lineHeight: ms(30) },
     name: { flex: 1, minWidth: 0, ...typography.bodyMedium, color: theme.text },
     nameSelected: { color: theme.primary, fontWeight: "700" },
     code: {
@@ -292,7 +293,7 @@ const createStyles = (theme: AppTheme) =>
       color: theme.textSecondary,
       fontVariant: ["tabular-nums"],
     },
-    check: { width: 20, alignItems: "center" },
+    check: { width: ms(20), alignItems: "center" },
     empty: { alignItems: "center", gap: spacing.xs, paddingVertical: spacing.xl },
     emptyText: { ...typography.bodyMedium, color: theme.textMuted },
   });

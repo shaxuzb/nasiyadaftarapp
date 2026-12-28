@@ -1,7 +1,8 @@
 import React, { memo, useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
+import { PressableScale } from "../../../components/motion";
 import { useTheme } from "../../../hooks/useTheme";
 import { formatLocalizedCurrency, useTranslation } from "../../../i18n";
 import { radius, typography } from "../../../theme";
@@ -9,6 +10,7 @@ import type { AppTheme } from "../../../types";
 import type { SmsPackage } from "../types";
 import { getPricePerSms } from "../utils/smsPackage";
 import { DiscountSummary } from "./PriceDiscount";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   item: SmsPackage;
@@ -34,11 +36,12 @@ export const SmsPackageRow = memo(function SmsPackageRow({
   const perSms = getPricePerSms(item);
 
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.985}
       accessibilityRole="button"
       accessibilityLabel={`${item.name}, ${price}`}
       onPress={() => onPress(item)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={styles.row}
     >
       <View style={styles.icon}>
         <Ionicons
@@ -71,37 +74,37 @@ export const SmsPackageRow = memo(function SmsPackageRow({
       </View>
 
       <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
-    </Pressable>
+    </PressableScale>
   );
 });
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     row: {
-      minHeight: 68,
+      minHeight: ms(61),
       flexDirection: "row",
       alignItems: "center",
-      gap: 9,
-      paddingHorizontal: 11,
-      paddingVertical: 9,
+      gap: ms(8),
+      paddingHorizontal: ms(10),
+      paddingVertical: ms(8),
       borderRadius: radius.lg,
       backgroundColor: theme.surface,
       borderWidth: 1,
-      borderColor: theme.tabBarBorder,
+      borderColor: theme.border,
     },
     icon: {
-      width: 38,
-      height: 38,
+      width: ms(36),
+      height: ms(36),
       flexShrink: 0,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 13,
+      borderRadius: ms(13),
       backgroundColor: theme.primaryLight,
     },
     copy: {
       minWidth: 0,
       flex: 1,
-      gap: 2,
+      gap: ms(2),
     },
     name: {
       ...typography.bodyMedium,
@@ -115,7 +118,7 @@ const createStyles = (theme: AppTheme) =>
     priceColumn: {
       flexShrink: 0,
       alignItems: "flex-end",
-      gap: 2,
+      gap: ms(2),
     },
     price: {
       ...typography.bodyMedium,
@@ -123,5 +126,4 @@ const createStyles = (theme: AppTheme) =>
       fontWeight: "800",
       fontVariant: ["tabular-nums"],
     },
-    pressed: { opacity: 0.72 },
   });

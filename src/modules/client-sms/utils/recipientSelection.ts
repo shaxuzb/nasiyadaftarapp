@@ -19,12 +19,23 @@ export function toggleRecipientSelection(selection: Set<number>, id: number) {
   return next;
 }
 
+/**
+ * Everyone an SMS can go to, in the list's order and no more than the SMS
+ * left. Null: no limit, or none known.
+ */
 export function selectEligibleRecipients(
-  items: SmsRecipientEligibility[],
+  items: readonly SmsRecipientEligibility[],
+  limit: number | null = null,
 ) {
-  return new Set(
-    items.filter(isSmsRecipientSelectable).map((item) => item.id),
-  );
+  const ids = items.filter(isSmsRecipientSelectable).map((item) => item.id);
+  return new Set(limit === null ? ids : ids.slice(0, Math.max(0, limit)));
+}
+
+/** Those past their date, the longest late first, so a small limit reaches them first. */
+export function overdueRecipients<T extends { overdueAmount: number; overdueDays: number }>(items: readonly T[]): T[] {
+  return items
+    .filter((item) => item.overdueAmount > 0)
+    .sort((a, b) => b.overdueDays - a.overdueDays || b.overdueAmount - a.overdueAmount);
 }
 
 /**

@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,6 +19,7 @@ import { useTranslation } from "../i18n";
 import { usePushNotifications } from "../modules/push/hooks/usePushNotifications";
 import { radius, spacing, typography } from "../theme";
 import type { AppTheme, RootStackParamList } from "../types";
+import { ms } from "../theme/scale";
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 
@@ -156,8 +157,8 @@ export function NotificationSettingsScreen() {
             value={isEnabled}
             onValueChange={(value) => void toggleNotifications(value)}
             disabled={isRegistering}
-            trackColor={{ false: theme.border, true: theme.primaryLight }}
-            thumbColor={isEnabled ? theme.primary : theme.textMuted}
+            trackColor={{ false: theme.border, true: theme.primaryFill }}
+            thumbColor="#FFFFFF"
             ios_backgroundColor={theme.border}
             accessibilityRole="switch"
             accessibilityLabel={t("notifications.permissionTitle")}
@@ -199,14 +200,14 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.background },
     header: {
-      minHeight: 56,
+      minHeight: ms(50),
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: spacing.sm,
     },
     headerButton: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
     },
@@ -228,17 +229,17 @@ const createStyles = (theme: AppTheme) =>
       borderColor: theme.border,
     },
     heroIcon: {
-      width: 52,
-      height: 52,
+      width: ms(49),
+      height: ms(49),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 16,
+      borderRadius: ms(16),
       backgroundColor: theme.primaryLight,
     },
-    heroCopy: { flex: 1, gap: 3 },
+    heroCopy: { flex: 1, gap: ms(3) },
     heroTitle: { ...typography.headingSmall, color: theme.text },
     heroDescription: { ...typography.bodySmall, color: theme.textSecondary },
-    statusDot: { width: 10, height: 10, borderRadius: 5 },
+    statusDot: { width: ms(10), height: ms(10), borderRadius: ms(5) },
     infoCard: {
       flexDirection: "row",
       alignItems: "flex-start",
@@ -259,14 +260,14 @@ const createStyles = (theme: AppTheme) =>
       borderColor: theme.border,
     },
     toggleIcon: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 13,
+      borderRadius: ms(13),
       backgroundColor: theme.primaryLight,
     },
-    toggleCopy: { flex: 1, gap: 3 },
+    toggleCopy: { flex: 1, gap: ms(3) },
     toggleTitle: {
       ...typography.bodyMedium,
       color: theme.text,

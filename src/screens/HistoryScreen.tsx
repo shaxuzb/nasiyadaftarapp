@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -28,6 +28,7 @@ import type {
 import { radius, spacing, typography } from "../theme";
 import type { AppTheme, RootStackParamList } from "../types";
 import { getInitials } from "../utils";
+import { ms } from "../theme/scale";
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 type Tab = "deleted" | "purchases" | "changes";
@@ -483,38 +484,38 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.background },
     header: {
-      minHeight: 56,
+      minHeight: ms(50),
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: spacing.sm,
     },
-    back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    back: { width: ms(41), height: ms(41), alignItems: "center", justifyContent: "center" },
     title: { flex: 1, textAlign: "center", ...typography.headingLarge, color: theme.text },
     tabs: {
       flexDirection: "row",
-      gap: 4,
+      gap: ms(4),
       marginHorizontal: spacing.md,
       marginBottom: spacing.sm,
-      padding: 4,
+      padding: ms(4),
       borderRadius: radius.md,
       backgroundColor: theme.inputBackground,
     },
     tab: {
       flex: 1,
-      minHeight: 38,
+      minHeight: ms(38),
       alignItems: "center",
       justifyContent: "center",
-      paddingHorizontal: 6,
+      paddingHorizontal: ms(6),
       borderRadius: radius.sm,
     },
     tabActive: { backgroundColor: theme.surface },
-    tabText: { fontSize: 13, fontWeight: "700", color: theme.textSecondary },
+    tabText: { fontSize: ms(13), fontWeight: "700", color: theme.textSecondary },
     tabTextActive: { color: theme.primary },
     page: { flex: 1 },
     hidden: { display: "none" },
     search: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
     card: {
-      minHeight: 68,
+      minHeight: ms(61),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
@@ -527,37 +528,37 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.surface,
     },
     avatar: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
+      width: ms(39),
+      height: ms(39),
+      borderRadius: ms(21),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.primaryLight,
     },
     avatarMuted: { backgroundColor: theme.inputBackground },
-    initials: { color: theme.primary, fontWeight: "800", fontSize: 15 },
+    initials: { color: theme.primary, fontWeight: "800", fontSize: ms(15) },
     initialsMuted: { color: theme.textMuted },
     icon: {
-      width: 40,
-      height: 40,
-      borderRadius: 12,
+      width: ms(38),
+      height: ms(38),
+      borderRadius: ms(12),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.inputBackground,
     },
-    copy: { flex: 1, minWidth: 0, gap: 2 },
-    name: { color: theme.text, fontSize: 14, lineHeight: 19, fontWeight: "700" },
-    meta: { color: theme.textMuted, fontSize: 12, lineHeight: 16 },
-    metaStrong: { color: theme.textSecondary, fontSize: 12, lineHeight: 16, fontWeight: "600" },
+    copy: { flex: 1, minWidth: 0, gap: ms(2) },
+    name: { color: theme.text, fontSize: ms(14), lineHeight: ms(19), fontWeight: "700" },
+    meta: { color: theme.textMuted, fontSize: ms(12), lineHeight: ms(16) },
+    metaStrong: { color: theme.textSecondary, fontSize: ms(12), lineHeight: ms(16), fontWeight: "600" },
     trailing: { alignItems: "flex-end", maxWidth: "38%" },
-    trailingLabel: { color: theme.textMuted, fontSize: 11 },
-    amount: { fontSize: 14, fontWeight: "800" },
+    trailingLabel: { color: theme.textMuted, fontSize: ms(12) },
+    amount: { fontSize: ms(14), fontWeight: "800" },
     giftChip: {
-      paddingHorizontal: 10,
-      paddingVertical: 4,
+      paddingHorizontal: ms(9),
+      paddingVertical: ms(4),
       borderRadius: radius.full,
       backgroundColor: theme.primaryLight,
     },
-    giftText: { color: theme.primary, fontSize: 12, fontWeight: "800" },
+    giftText: { color: theme.primary, fontSize: ms(12), fontWeight: "800" },
     pressed: { opacity: 0.72 },
   });

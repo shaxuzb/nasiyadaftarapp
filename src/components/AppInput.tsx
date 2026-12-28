@@ -13,12 +13,13 @@ import {
   TextInputProps,
   Pressable,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import MaskInput, { Mask } from "react-native-mask-input";
 import { useTheme } from "../hooks/useTheme";
 import { useTranslation } from "../i18n";
 import { spacing, radius, typography } from "../theme";
+import { ms } from "../theme/scale";
 
 interface Props extends TextInputProps {
   label?: string;
@@ -404,8 +405,8 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   compactInputRow: {
-    minHeight: 50,
-    borderRadius: 13,
+    minHeight: ms(45),
+    borderRadius: ms(13),
   },
   label: {
     marginBottom: spacing.xs,
@@ -415,7 +416,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    minHeight: 50,
+    minHeight: ms(45),
   },
   icon: {
     marginRight: spacing.sm,
@@ -425,8 +426,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   passwordToggle: {
-    width: 44,
-    height: 44,
+    width: ms(41),
+    height: ms(41),
     marginRight: -spacing.sm,
     alignItems: "center",
     justifyContent: "center",
@@ -435,22 +436,22 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   sheetInputRow: {
-    minHeight: 56,
-    borderRadius: 15,
+    minHeight: ms(50),
+    borderRadius: ms(15),
     borderCurve: "continuous",
   },
   sheetInput: {
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: ms(15),
+    lineHeight: ms(21),
     fontWeight: "500",
   },
   sheetLabel: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: ms(13),
+    lineHeight: ms(18),
     fontWeight: "700",
   },
   error: {
     marginTop: spacing.xs,
-    marginLeft: 2,
+    marginLeft: ms(2),
   },
 });

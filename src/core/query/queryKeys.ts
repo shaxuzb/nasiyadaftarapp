@@ -4,6 +4,8 @@ export const queryKeys = {
   subscriptionRoot: () => ["subscription"] as const,
   subscriptionCurrent: (scope: QueryScope) =>
     ["subscription", scope, "current"] as const,
+  /** AI actions left: under the subscription, so buying a plan refreshes it. */
+  subscriptionAi: (scope: QueryScope) => ["subscription", scope, "ai"] as const,
   subscriptionPlans: () => ["subscription", "plans"] as const,
   subscriptionSmsPackages: () => ["subscription", "sms-packages"] as const,
   paymentsRoot: () => ["payments"] as const,
@@ -47,6 +49,9 @@ export const queryKeys = {
   /** Under the customers' key: any customer or debt change refreshes it. */
   dueClients: (scope: QueryScope, date: string) =>
     ["clients", scope, "due", date] as const,
+  /** Under the customers' key too, for the same reason. */
+  overdueClients: (scope: QueryScope, filter: string, language: string) =>
+    ["clients", scope, "overdue", filter, language] as const,
   clientRoot: () => ["client"] as const,
   client: (scope: QueryScope, id: number) => ["client", scope, id] as const,
   transactionsRoot: () => ["transactions"] as const,
@@ -58,6 +63,9 @@ export const queryKeys = {
     scope: QueryScope,
     params: { months: number; topDebtorsLimit: number },
   ) => ["reports", scope, params] as const,
+  /** Under the report's key: a customer or debt change refreshes both. */
+  reportDebtors: (scope: QueryScope, type: string) =>
+    ["reports", scope, "debtors", type] as const,
   historyDeletedClients: (scope: QueryScope, search: string) =>
     ["history", scope, "deleted-clients", search] as const,
   historyDeletedClient: (scope: QueryScope, id: number) =>

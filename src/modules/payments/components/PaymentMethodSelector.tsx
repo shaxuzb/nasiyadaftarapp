@@ -7,13 +7,14 @@ import {
   View,
   type ImageSourcePropType,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useThemeContext } from "../../../context/ThemeContext";
 import { useTheme } from "../../../hooks/useTheme";
 import { radius, spacing, typography } from "../../../theme";
 import type { AppTheme } from "../../../types";
 import type { PaymentProvider } from "../utils/paymentProviders";
+import { ms } from "../../../theme/scale";
 
 interface ProviderLogo {
   light: ImageSourcePropType;
@@ -142,8 +143,8 @@ const createStyles = (theme: AppTheme) =>
     tile: {
       flexGrow: 1,
       flexBasis: 0,
-      minWidth: 104,
-      height: 52,
+      minWidth: ms(98),
+      height: ms(49),
       paddingHorizontal: spacing.sm,
       alignItems: "center",
       justifyContent: "center",
@@ -164,12 +165,12 @@ const createStyles = (theme: AppTheme) =>
       position: "absolute",
       top: -7,
       right: -7,
-      width: 20,
-      height: 20,
+      width: ms(20),
+      height: ms(20),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
       // A ring in the sheet's colour, so the mark reads as sitting on the corner.
       borderWidth: 2,
       borderColor: theme.surface,

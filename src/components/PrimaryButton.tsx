@@ -1,13 +1,14 @@
 import React from "react";
 import {
-  TouchableOpacity,
   Text,
   StyleSheet,
   ActivityIndicator,
   ViewStyle,
 } from "react-native";
+import { PressableScale } from "./motion";
 import { useTheme } from "../hooks/useTheme";
-import { spacing, radius, typography } from "../theme";
+import { spacing, typography } from "../theme";
+import { ms } from "../theme/scale";
 
 interface Props {
   label: string;
@@ -31,9 +32,9 @@ export function PrimaryButton({
 
   const bgColor =
     variant === "primary"
-      ? theme.primary
+      ? theme.primaryFill
       : variant === "danger"
-        ? theme.dangerColor
+        ? theme.dangerFill
         : "transparent";
 
   const textColor = variant === "outline" ? theme.primary : "#fff";
@@ -41,7 +42,7 @@ export function PrimaryButton({
   const borderColor = variant === "outline" ? theme.primary : "transparent";
 
   return (
-    <TouchableOpacity
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{
@@ -50,7 +51,6 @@ export function PrimaryButton({
       }}
       onPress={onPress}
       disabled={isDisabled}
-      activeOpacity={0.8}
       style={[
         styles.btn,
         {
@@ -71,14 +71,15 @@ export function PrimaryButton({
           {label}
         </Text>
       )}
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   btn: {
-    minHeight: 52,
-    borderRadius: radius.md,
+    minHeight: ms(47),
+    borderRadius: ms(16),
+    borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing.lg,
@@ -88,6 +89,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   label: {
-    letterSpacing: 0.3,
+    fontSize: ms(16),
+    fontWeight: "700",
   },
 });

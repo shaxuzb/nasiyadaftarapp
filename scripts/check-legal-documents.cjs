@@ -23,12 +23,12 @@ assert.ok(
 );
 const helpCard = profile.slice(
   profile.indexOf('t("profile.supportRowTitle")'),
-  profile.indexOf('t("profile.appearanceSection")'),
+  profile.indexOf('t("profile.logout")', profile.indexOf('t("profile.supportRowTitle")')),
 );
-assert.equal((helpCard.match(/\bisLast\b/g) ?? []).length, 1, "Only the last row of the card drops its divider");
-assert.ok(
-  helpCard.indexOf("isLast") > helpCard.indexOf('openSheet("legal", {})'),
-  "…and that row is the documents one",
+assert.equal(
+  (helpCard.slice(helpCard.indexOf('openSheet("legal", {})')).match(/<ProfileMenuRow/g) ?? []).length,
+  0,
+  "The documents are the last row of the help card",
 );
 
 /* The sheet. */

@@ -1,5 +1,5 @@
 import React from "react";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   ActivityIndicator,
   Pressable,
@@ -11,6 +11,7 @@ import {
 import { useThemeContext } from "../context/ThemeContext";
 import { useTranslation } from "../i18n";
 import { radius, spacing, typography } from "../theme";
+import { ms } from "../theme/scale";
 
 interface Props {
   variant: "signIn" | "signUp";
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
   },
   button: {
     width: "100%",
-    height: 52,
+    height: ms(49),
     borderWidth: 1,
     borderRadius: radius.md,
     alignItems: "center",
@@ -80,8 +81,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   label: {
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: ms(15),
+    lineHeight: ms(20),
     fontWeight: "500",
   },
 });

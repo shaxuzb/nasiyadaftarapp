@@ -20,7 +20,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { type RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SearchBar } from "../components/SearchBar";
@@ -37,7 +37,7 @@ import { VideoLessonButton } from "../modules/video-lessons/components/VideoLess
 import { OwnDeviceSmsStatus } from "../modules/client-sms/components/OwnDeviceSmsStatus";
 import { useOrganizationRole } from "../modules/organization/hooks/useOrganizationRole";
 import { SmsRecipientRow } from "../modules/client-sms/components/SmsRecipientRow";
-import { useSmsProvider } from "../modules/client-sms/hooks/useSmsDevices";
+import { useSmsDevices, useSmsProvider } from "../modules/client-sms/hooks/useSmsDevices";
 import { CustomerEditSheet } from "../modules/clients/components/CustomerEditSheet";
 import { useClientDetail } from "../modules/clients/hooks/useClientDetail";
 import {
@@ -53,9 +53,13 @@ import type {
 import { getClientSmsCapabilities } from "../modules/client-sms/utils/smsPermissions";
 import {
   isSmsRecipientSelectable,
+  overdueRecipients,
   selectEligibleRecipients,
   toggleRecipientSelection,
 } from "../modules/client-sms/utils/recipientSelection";
+import { getSmsSendLimit } from "../modules/client-sms/utils/ownDeviceStatus";
+import { DebtorTabs } from "../modules/reports/components/DebtorTabs";
+import type { DebtorType } from "../modules/reports/utils/debtorsPage";
 import {
   getBulkResultTone,
   groupSmsIssues,
@@ -69,6 +73,7 @@ import {
 } from "../i18n";
 import { previewDebtSms } from "../modules/client-sms/services/clientSmsService";
 import { SubscriptionUpgradeModal } from "../modules/subscription/components/SubscriptionUpgradeModal";
+import { ms } from "../theme/scale";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -127,6 +132,8 @@ function ClientSmsContent({
   const { user } = useAuth();
   const { showToast } = useToast();
   const { requireVerifiedPhone } = useAccountSecurity();
+  const [debtorType, setDebtorType] = useState<DebtorType>("top");
+  const listRef = useRef<FlatList<SmsRecipient>>(null);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   // Opened from the due-debts list: those customers come ticked.
@@ -173,7 +180,9 @@ function ClientSmsContent({
   }, [debouncedSearch]);
   // Sent here again from the due list while already open.
   useEffect(() => {
-    if (preselectedIds?.length) setSelected(new Set(preselectedIds));
+    if (!preselectedIds?.length) return;
+    setDebtorType("top");
+    setSelected(new Set(preselectedIds));
   }, [preselectedIds]);
   // The list is who a debt reminder can go to: customers who owe something.
   // That is fixed, not a switch on the screen, so nobody has to remember to
@@ -182,16 +191,31 @@ function ClientSmsContent({
     () => ({
       search: debouncedSearch || undefined,
       hasDebt: true,
+      type: "top",
     }),
     [debouncedSearch],
   );
   const recipients = useSmsRecipients(queryFilters);
-  const sendOne = useSendDebtSms();
+  // Only the stable mutateAsync: the mutation object is new on every render,
+  // and in the deps below it made every recipient row repaint on each
+  // keystroke of the search.
+  const { mutateAsync: sendOneAsync } = useSendDebtSms();
   const sendBulk = useSendBulkDebtSms();
-  const rows = recipients.data?.results ?? [];
+  const all = recipients.data?.results;
   const count = recipients.data?.count ?? 0;
-  const hasSelectableRecipients = useMemo(
-    () => rows.some(isSmsRecipientSelectable),
+  // The late ones come out of the list already loaded, so switching is
+  // instant and asks the server nothing. A server that does not say who is
+  // late gets no tabs: "late" would show, and tick, everyone.
+  // An empty search tells nothing: what was last known stays.
+  const knowsOverdue = recipients.data?.knowsOverdue ?? null;
+  const [canFilter, setCanFilter] = useState(false);
+  if (knowsOverdue !== null && knowsOverdue !== canFilter) setCanFilter(knowsOverdue);
+  const overdue = useMemo(() => overdueRecipients(all ?? []), [all]);
+  const showsOverdue = canFilter && debtorType === "overdue";
+  const rows = useMemo(() => (showsOverdue ? overdue : all ?? []), [all, overdue, showsOverdue]);
+  const tabCounts = useMemo(() => ({ top: count, overdue: overdue.length }), [count, overdue.length]);
+  const selectableCount = useMemo(
+    () => rows.filter(isSmsRecipientSelectable).length,
     [rows],
   );
   const smsQuota = user?.subscription?.sms;
@@ -201,12 +225,39 @@ function ClientSmsContent({
   // keeps the balance line, as it always was.
   const smsProvider = useSmsProvider();
   const sendsFromOwnPhone = smsProvider.data?.provider === "own_device";
+  // The status line above keeps it fresh; read here, not polled again.
+  const devices = useSmsDevices({ wanted: sendsFromOwnPhone });
+  const sendLimit = getSmsSendLimit(devices.data, sendsFromOwnPhone, smsQuota?.totalRemaining);
+
+  // Late customers are who the reminder is for: opening them ticks them all,
+  // up to the SMS left. Nothing is sent before the button and its question.
+  const changeDebtorType = (type: DebtorType) => {
+    if (type === debtorType) return;
+    setDebtorType(type);
+    setBulkSummary(null);
+    setSelected(
+      type === "overdue" && capabilities.canSendBulk
+        ? selectEligibleRecipients(overdue, sendLimit)
+        : new Set(),
+    );
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
+
+  // The SMS left ran out before the list did.
+  const limitFilled = sendLimit !== null && selected.size >= sendLimit && sendLimit < selectableCount;
 
   const toggle = useCallback(
     (id: number) =>
       setSelected((current) => toggleRecipientSelection(current, id)),
     [],
   );
+  // Everyone on the list that is open, up to the SMS left.
+  const toggleAll = () => {
+    if (selected.size) setSelected(new Set());
+    else if (sendLimit !== 0) setSelected(selectEligibleRecipients(rows, sendLimit));
+    else if (sendsFromOwnPhone) showToast(t("sms.ownDeviceLimitReached"), "info");
+    else openUpgradeModal();
+  };
   const keyExtractor = useCallback((item: SmsRecipient) => String(item.id), []);
   // Runs only once the owner's phone is known to be verified. It must not ask
   // again: after verification it is invoked from a closure created before the
@@ -226,7 +277,7 @@ function ClientSmsContent({
           cancelText: t("common.cancel"),
         });
         if (!accepted || preview.eligible === 0) return;
-        const result = await sendOne.mutateAsync(recipient.id);
+        const result = await sendOneAsync(recipient.id);
         showToast(result.status.toLowerCase() === "queued" ? t("sms.queuedSingle") : result.status.toLowerCase() === "failed" ? (result.errorMessage || t("sms.sendError")) : t("sms.sendAccepted"), result.status.toLowerCase() === "queued" ? "info" : result.status.toLowerCase() === "failed" ? "error" : "success");
       } catch (error) {
         // A client who already had today's SMS comes back as a 400 whose detail
@@ -239,7 +290,7 @@ function ClientSmsContent({
     },
     [
       confirm,
-      sendOne,
+      sendOneAsync,
       showToast,
       t,
     ],
@@ -355,7 +406,6 @@ function ClientSmsContent({
       openUpgradeModal,
       selected,
       sendingTarget,
-      smsLimitReached,
       toggle,
     ],
   );
@@ -475,15 +525,20 @@ function ClientSmsContent({
             ) : null}
           </View>
         ) : null}
+        {canFilter ? (
+          <View style={styles.tabs}>
+            <DebtorTabs compact value={debtorType} counts={tabCounts} onChange={changeDebtorType} />
+          </View>
+        ) : null}
         <View style={styles.summary}>
-          <Text style={styles.summaryText}>{t("sms.count", { count })}</Text>
-          {capabilities.canSendBulk && hasSelectableRecipients ? (
+          <Text style={styles.summaryText}>
+            {canFilter ? t("sms.sendableCount", { count: selectableCount }) : t("sms.count", { count })}
+          </Text>
+          {capabilities.canSendBulk && selectableCount ? (
             <Pressable
-              onPress={() =>
-                setSelected(
-                  selected.size ? new Set() : selectEligibleRecipients(rows),
-                )
-              }
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={toggleAll}
             >
               <Text style={styles.selectAll}>
                 {selected.size ? t("sms.cancelSelection") : t("sms.selectAll")}
@@ -548,6 +603,7 @@ function ClientSmsContent({
           />
         ) : (
           <FlatList
+            ref={listRef}
             data={rows}
             keyExtractor={keyExtractor}
             renderItem={renderRecipient}
@@ -567,12 +623,16 @@ function ClientSmsContent({
                 title={
                   debouncedSearch
                     ? t("sms.searchEmptyTitle")
-                    : t("sms.emptyTitle")
+                    : showsOverdue
+                      ? t("reports.overdueEmpty")
+                      : t("sms.emptyTitle")
                 }
                 description={
                   debouncedSearch
                     ? t("sms.searchEmptyDescription")
-                    : t("sms.emptyDescription")
+                    : showsOverdue
+                      ? t("reports.overdueEmptyHint")
+                      : t("sms.emptyDescription")
                 }
               />
             }
@@ -588,11 +648,11 @@ function ClientSmsContent({
             initialNumToRender={12}
             maxToRenderPerBatch={10}
             windowSize={7}
-            removeClippedSubviews
+            removeClippedSubviews={Platform.OS === "android"}
           />
         )}
         {capabilities.canSendBulk && selected.size ? (
-          <View style={[styles.footer, { paddingBottom: 10 }]}>
+          <View style={[styles.footer, { paddingBottom: isBottomTabNavigation(navigation) ? 10 : 10 + insets.bottom }]}>
             {/* The words give way, the button never does: a longer language
                 wraps the hint instead of pushing the button off the screen. */}
             <View style={styles.footerCopy}>
@@ -600,7 +660,7 @@ function ClientSmsContent({
                 {t("sms.selectedCount", { count: selected.size })}
               </Text>
               <Text style={styles.footerHint} numberOfLines={2}>
-                {t("sms.selectedHint")}
+                {limitFilled ? t("sms.selectedLimit", { count: selectableCount }) : t("sms.selectedHint")}
               </Text>
             </View>
             <PrimaryButton
@@ -697,47 +757,47 @@ const createStyles = (theme: AppTheme) =>
     safe: { flex: 1, backgroundColor: theme.background },
     flex: { flex: 1 },
     header: {
-      minHeight: 54,
+      minHeight: ms(49),
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: spacing.md,
     },
     headerButton: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
     },
-    title: { flex: 1, ...typography.displayMedium, color: theme.text },
-    headerActions: { flexDirection: "row", alignItems: "center", gap: 6 },
+    title: { flex: 1, ...typography.displayMedium, fontSize: ms(28), fontWeight: "800", color: theme.text },
+    headerActions: { flexDirection: "row", alignItems: "center", gap: ms(6) },
     // Round and tinted, the same as the lesson button beside it.
     headerIconButton: {
-      width: 40,
-      height: 40,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
       backgroundColor: theme.primaryLight,
     },
     headerAction: {
-      minHeight: 38,
+      minHeight: ms(42),
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 9,
+      gap: ms(4),
+      paddingHorizontal: ms(11),
       borderRadius: radius.md,
       backgroundColor: theme.primaryLight,
     },
     headerActionText: { ...typography.label, color: theme.primary },
     search: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
     quotaBanner: {
-      minHeight: 38,
+      minHeight: ms(38),
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      gap: ms(7),
       marginHorizontal: spacing.md,
       marginBottom: spacing.sm,
-      paddingHorizontal: 11,
+      paddingHorizontal: ms(10),
       borderRadius: radius.md,
       backgroundColor: theme.primaryLight,
     },
@@ -749,15 +809,15 @@ const createStyles = (theme: AppTheme) =>
       flexDirection: "row",
       flexWrap: "wrap",
       alignItems: "center",
-      columnGap: 8,
-      paddingVertical: 6,
+      columnGap: ms(7),
+      paddingVertical: ms(6),
     },
     quotaSourceTap: {
       flex: 1,
       minWidth: 0,
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      gap: ms(7),
     },
     quotaText: {
       ...typography.caption,
@@ -772,14 +832,14 @@ const createStyles = (theme: AppTheme) =>
     },
     // A small pill, not a full button: the card is a status line first.
     quotaBuy: {
-      height: 28,
+      height: ms(30),
       flexDirection: "row",
       alignItems: "center",
-      gap: 2,
-      paddingLeft: 7,
-      paddingRight: 11,
+      gap: ms(2),
+      paddingLeft: ms(6),
+      paddingRight: ms(10),
       borderRadius: radius.full,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
     },
     quotaBuyText: {
       ...typography.caption,
@@ -787,8 +847,9 @@ const createStyles = (theme: AppTheme) =>
       fontWeight: "800",
     },
     pressed: { opacity: 0.72 },
+    tabs: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
     summary: {
-      minHeight: 16,
+      minHeight: ms(16),
       paddingBottom: spacing.sm,
       flexDirection: "row",
       alignItems: "center",
@@ -808,21 +869,21 @@ const createStyles = (theme: AppTheme) =>
     resultSummary: {
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 8,
+      gap: ms(7),
       marginHorizontal: spacing.md,
       marginBottom: spacing.sm,
-      padding: 10,
+      padding: ms(9),
       borderRadius: radius.md,
       backgroundColor: theme.primaryLight,
     },
-    resultCopy: { flex: 1, minWidth: 0, gap: 2 },
+    resultCopy: { flex: 1, minWidth: 0, gap: ms(2) },
     resultTitle: {
       ...typography.labelSmall,
       color: theme.text,
       fontWeight: "800",
     },
     resultError: { ...typography.caption, color: theme.dangerColor },
-    list: { paddingHorizontal: spacing.md, paddingTop: 6 },
+    list: { paddingHorizontal: spacing.md, paddingTop: ms(6) },
     separator: { height: spacing.sm },
     emptyList: { flexGrow: 1 },
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
@@ -831,12 +892,12 @@ const createStyles = (theme: AppTheme) =>
       left: 0,
       right: 0,
       bottom: 0,
-      minHeight: 52,
+      minHeight: ms(47),
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
+      gap: ms(11),
       paddingHorizontal: spacing.md,
-      paddingTop: 10,
+      paddingTop: ms(9),
       borderTopWidth: 1,
       borderTopColor: theme.border,
       backgroundColor: theme.surface,
@@ -845,5 +906,5 @@ const createStyles = (theme: AppTheme) =>
     footerCopy: { flex: 1, minWidth: 0 },
     footerCount: { ...typography.label, color: theme.text, fontWeight: "800" },
     footerHint: { ...typography.labelSmall, color: theme.textMuted },
-    footerButton: { minHeight: 38, minWidth: 142, flexShrink: 0 },
+    footerButton: { minHeight: ms(43), minWidth: ms(133), flexShrink: 0 },
   });

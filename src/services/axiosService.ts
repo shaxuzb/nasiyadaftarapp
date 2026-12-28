@@ -12,6 +12,7 @@ import { buildAppRequestHeaders } from "./appHeaders";
 import { getCurrentLocale } from "../i18n/currentLocale";
 import { reportServerDown, reportServerUp } from "../modules/offline/state/serverStatus";
 import { isServerUnreachable } from "../modules/offline/utils/savedData";
+import { isAiRoute } from "../modules/ai-assistant/backend/aiContract";
 import {
   clearAuthSession,
   getAuthSessionSync,
@@ -202,6 +203,9 @@ apiClient.interceptors.response.use(
     return response;
   },
   (error: unknown) => {
+    // The assistant answers 503 when it is switched off or busy, and may take a
+    // minute: the shop's server is up all the same.
+    if (axios.isAxiosError(error) && isAiRoute(error.config?.url)) return Promise.reject(error);
     // No internet on the phone says nothing about the server: only with a
     // connection does "no answer" mean the server is down (offline mode).
     if (isServerUnreachable(error) && getCurrentNetworkStatus() !== "offline") reportServerDown();

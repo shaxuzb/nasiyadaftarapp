@@ -9,12 +9,15 @@ interface Props extends ScrollViewProps {
   children: ReactNode;
   scrollable?: boolean;
   padded?: boolean;
+  /** Behind the status bar, when the screen starts with a coloured header. */
+  safeAreaColor?: string;
 }
 
 export function ScreenContainer({
   children,
   scrollable = true,
   padded = true,
+  safeAreaColor,
   style,
   ...rest
 }: Props) {
@@ -24,7 +27,7 @@ export function ScreenContainer({
 
   return (
     <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.background }]}
+      style={[styles.safe, { backgroundColor: safeAreaColor ?? theme.background }]}
       edges={["left", "right", "top"]}
     >
       {scrollable ? (

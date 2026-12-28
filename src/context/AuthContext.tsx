@@ -55,7 +55,11 @@ import {
 } from "../core/query/queryInvalidation";
 import { queryClient } from "../core/query/queryClient";
 import { queryKeys } from "../core/query/queryKeys";
-import { getOrganizationSelectionBackAction } from "./organizationSelection";
+import {
+  getOrganizationSelectionBackAction,
+  organizationsToUse,
+  savedOrganization,
+} from "./organizationSelection";
 import { unregisterPushDevice } from "../modules/push/services/pushService";
 import { createOrganizationLimitError } from "../i18n/apiErrors";
 import {
@@ -310,8 +314,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         let availableOrganizations: OrganizationMembership[];
         try {
-          availableOrganizations = keepKnownAccess(
-            await getManualOrganizations(),
+          availableOrganizations = organizationsToUse(
+            keepKnownAccess(await getManualOrganizations(), baseUser.organizations),
             baseUser.organizations,
           );
         } catch (error) {
@@ -383,10 +387,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(authenticatedUser);
       setOrganizations(authenticatedUser.organizations ?? []);
       setCurrentOrganization(null);
-      await resolveOrganizations(authenticatedUser);
+      try {
+        await resolveOrganizations(authenticatedUser);
+      } catch (error) {
+        // The shops could not be read (no connection, the server down). The
+        // shop the sign-in named is used; with none, sign-in is undone, so the
+        // user is never left half signed in on "create a shop".
+        const named = savedOrganization(authenticatedUser);
+        if (!named) {
+          await clearAuthSession();
+          setOrganizations([]);
+          setUser(null);
+          throw error;
+        }
+        setCurrentOrganization(named);
+        fillOrganizationCurrency(named);
+      }
       await syncSubscription(getAuthSessionSync()?.user ?? authenticatedUser);
     },
-    [resolveOrganizations, syncSubscription],
+    [fillOrganizationCurrency, resolveOrganizations, syncSubscription],
   );
 
   const refreshOrganizations = useCallback(async () => {
@@ -651,12 +670,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
 
     (async () => {
+      let restored: AuthUser | null = null;
       try {
         const session = await hydrateAuthSession();
         await getOrCreateUniqueId();
         if (!active) return;
 
         if (session?.user) {
+          restored = session.user;
           setUser(session.user);
           setOrganizations(session.user.organizations ?? []);
           await resolveOrganizations(session.user);
@@ -671,9 +692,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.warn("Auth bootstrap failed", error);
         }
         if (active) {
-          setCurrentOrganization(null);
-          setOrganizations([]);
-          setUser(null);
+          const status = (error as { response?: { status?: number } } | null)?.response?.status;
+          if (restored && status !== 401) {
+            // Opening the app without a connection must not sign the user out
+            // (the server signs out by itself, with a 401). The shop from the
+            // last session opens, with the customers kept on the phone.
+            const saved = savedOrganization(restored);
+            setCurrentOrganization(saved);
+            if (saved) fillOrganizationCurrency(saved);
+          } else {
+            setCurrentOrganization(null);
+            setOrganizations([]);
+            setUser(null);
+          }
         }
       } finally {
         if (active) {
@@ -685,7 +716,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [resolveOrganizations, syncSubscription]);
+  }, [fillOrganizationCurrency, resolveOrganizations, syncSubscription]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {

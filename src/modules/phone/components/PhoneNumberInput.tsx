@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View, type TextInput } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { getExampleNumber } from "libphonenumber-js";
 import examples from "libphonenumber-js/mobile/examples";
 import { KeyboardController } from "react-native-keyboard-controller";
@@ -19,6 +19,7 @@ import {
   type PhoneValue,
 } from "../utils/phoneNumber";
 import { CountryPickerSheet } from "./CountryPickerSheet";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   value: PhoneValue;
@@ -195,23 +196,23 @@ const createStyles = (theme: AppTheme) =>
     country: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 5,
+      gap: ms(5),
       alignSelf: "stretch",
-      paddingRight: 2,
+      paddingRight: ms(2),
     },
     pressed: { opacity: 0.6 },
-    flag: { fontSize: 20, lineHeight: 26 },
+    flag: { fontSize: ms(20), lineHeight: ms(26) },
     code: {
-      fontSize: 15,
+      fontSize: ms(15),
       fontWeight: "600",
       color: theme.text,
       fontVariant: ["tabular-nums"],
     },
     divider: {
       width: StyleSheet.hairlineWidth * 2,
-      height: 22,
-      marginLeft: 6,
-      marginRight: 8,
+      height: ms(22),
+      marginLeft: ms(6),
+      marginRight: ms(7),
       backgroundColor: theme.border,
     },
   });

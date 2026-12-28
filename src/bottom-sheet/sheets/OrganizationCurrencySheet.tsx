@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -23,6 +23,7 @@ import {
   updateCurrentOrganizationCurrency,
 } from "../../modules/organization/services/organizationService";
 import { hapticError, hapticSuccess } from "../../utils/haptics";
+import { ms } from "../../theme/scale";
 
 type NamedCurrency = Currency & { displayName: string };
 
@@ -217,19 +218,19 @@ const createStyles = (theme: AppTheme) =>
     },
     header: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
     headerIcon: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 14,
+      borderRadius: ms(14),
       backgroundColor: theme.primaryLight,
     },
-    titleCopy: { flex: 1, gap: 2 },
+    titleCopy: { flex: 1, gap: ms(2) },
     title: { ...typography.headingMedium, color: theme.text },
     description: { ...typography.caption, color: theme.textSecondary },
     closeButton: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
@@ -238,18 +239,18 @@ const createStyles = (theme: AppTheme) =>
     note: {
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 6,
+      gap: ms(6),
       paddingHorizontal: spacing.xs,
     },
     noteText: { flex: 1, ...typography.caption, color: theme.textMuted },
     list: { gap: spacing.xs },
     row: {
-      minHeight: 60,
+      minHeight: ms(54),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 8,
+      paddingVertical: ms(7),
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: theme.border,
@@ -257,17 +258,17 @@ const createStyles = (theme: AppTheme) =>
     },
     rowSelected: { borderWidth: 1.5, borderColor: theme.primary, backgroundColor: theme.primaryLight },
     radio: {
-      width: 22,
-      height: 22,
+      width: ms(22),
+      height: ms(22),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
       borderWidth: 1.5,
       borderColor: theme.border,
     },
-    radioSelected: { borderColor: theme.primary, backgroundColor: theme.primary },
+    radioSelected: { borderColor: theme.primary, backgroundColor: theme.primaryFill },
     rowDisabled: { opacity: 0.5 },
-    rowCopy: { flex: 1, minWidth: 0, gap: 1 },
+    rowCopy: { flex: 1, minWidth: 0, gap: ms(1) },
     rowTitle: { ...typography.bodyMedium, color: theme.text, fontWeight: "700" },
     rowCode: { ...typography.caption, color: theme.textSecondary },
     pressed: { opacity: 0.72 },

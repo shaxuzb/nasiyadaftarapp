@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -21,6 +21,7 @@ import { useTheme } from "../hooks/useTheme";
 import { getLocalizedApiErrorMessage, useTranslation } from "../i18n";
 import { SubscriptionUpgradeModal } from "../modules/subscription/components/SubscriptionUpgradeModal";
 import { AutoReminderCard } from "../modules/client-sms/components/AutoReminderCard";
+import { PaidOffSmsCard } from "../modules/client-sms/components/PaidOffSmsCard";
 import { SmsGatewayControls } from "../modules/client-sms/components/SmsGatewayControls";
 import {
   useSmsDevices,
@@ -31,6 +32,7 @@ import { QrCode } from "../modules/support/components/QrCode";
 import { radius, spacing, typography } from "../theme";
 import type { AppTheme } from "../types";
 import type { SmsProviderCode } from "../modules/client-sms/types/provider";
+import { ms } from "../theme/scale";
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -284,6 +286,7 @@ export function SmsSettingsScreen() {
           <Text style={styles.sectionTitle}>{t("smsSettings.extraHeading")}</Text>
         </View>
         <AutoReminderCard />
+        <PaidOffSmsCard />
       </ScrollView>
       <SubscriptionUpgradeModal visible={buyOpen} reason="sms-packages"
         subscription={user?.subscription} onClose={() => setBuyOpen(false)} />
@@ -322,50 +325,50 @@ function SourceRow({ icon, title, description, selected, disabled, busy, onPress
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.background },
-    header: { minHeight: 60, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm },
-    headerButton: { width: 44, height: 44, justifyContent: "center", alignItems: "center" },
+    header: { minHeight: ms(54), flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm },
+    headerButton: { width: ms(41), height: ms(41), justifyContent: "center", alignItems: "center" },
     title: { flex: 1, ...typography.headingLarge, color: theme.text, textAlign: "center" },
     content: { paddingHorizontal: spacing.md, paddingBottom: spacing.xl, gap: spacing.sm },
-    sectionHeading: { gap: 3, marginTop: spacing.md, marginBottom: 4 },
+    sectionHeading: { gap: ms(3), marginTop: spacing.md, marginBottom: ms(4) },
     sectionTitle: { ...typography.bodyMedium, fontWeight: "800", color: theme.text },
-    sectionDescription: { ...typography.bodySmall, color: theme.textSecondary, lineHeight: 18 },
+    sectionDescription: { ...typography.bodySmall, color: theme.textSecondary, lineHeight: ms(18) },
     card: { padding: spacing.md, borderRadius: radius.lg, borderWidth: 1,
       borderColor: theme.tabBarBorder, backgroundColor: theme.surface, gap: spacing.sm },
     selectedCard: { borderColor: theme.primary },
-    sourceRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 },
-    radio: { width: 20, height: 20, borderWidth: 2, borderRadius: 10, borderColor: theme.primary,
+    sourceRow: { flexDirection: "row", alignItems: "center", gap: ms(9), minHeight: ms(43) },
+    radio: { width: ms(20), height: ms(20), borderWidth: 2, borderRadius: ms(10), borderColor: theme.primary,
       justifyContent: "center", alignItems: "center" },
-    radioInside: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.primary },
-    sourceCopy: { flex: 1, minWidth: 0, gap: 3 },
+    radioInside: { width: ms(10), height: ms(10), borderRadius: ms(5), backgroundColor: theme.primaryFill },
+    sourceCopy: { flex: 1, minWidth: 0, gap: ms(3) },
     sourceTitle: { ...typography.bodyMedium, color: theme.text, fontWeight: "700" },
-    sourceSubtitle: { ...typography.caption, color: theme.textSecondary, lineHeight: 16 },
-    phoneStatus: { borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 9,
-      flexDirection: "row", alignItems: "center", gap: 8 },
-    phoneStatusCopy: { flex: 1, flexDirection: "row", alignItems: "center", gap: 5, minWidth: 0 },
+    sourceSubtitle: { ...typography.caption, color: theme.textSecondary, lineHeight: ms(16) },
+    phoneStatus: { borderTopWidth: 1, borderTopColor: theme.border, paddingTop: ms(8),
+      flexDirection: "row", alignItems: "center", gap: ms(7) },
+    phoneStatusCopy: { flex: 1, flexDirection: "row", alignItems: "center", gap: ms(5), minWidth: 0 },
     phoneName: { ...typography.caption, color: theme.text, flexShrink: 1, fontWeight: "600" },
-    phoneOnline: { ...typography.caption, fontSize: 11 },
+    phoneOnline: { ...typography.caption, fontSize: ms(12) },
     details: { borderTopWidth: 1, borderTopColor: theme.border, paddingTop: spacing.sm, gap: spacing.sm },
-    inlineQuota: { flexDirection: "row", alignItems: "center", gap: 8, justifyContent: "space-between" },
+    inlineQuota: { flexDirection: "row", alignItems: "center", gap: ms(7), justifyContent: "space-between" },
     quotaText: { ...typography.caption, fontWeight: "700", color: theme.text, flexShrink: 1 },
-    inlineAction: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, minHeight: 36 },
+    inlineAction: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: ms(3), minHeight: ms(36) },
     inlineLink: { ...typography.caption, color: theme.primary, fontWeight: "700" },
-    connectHint: { ...typography.caption, color: theme.textSecondary, lineHeight: 18 },
-    helpRow: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 38, alignSelf: "flex-start" },
+    connectHint: { ...typography.caption, color: theme.textSecondary, lineHeight: ms(18) },
+    helpRow: { flexDirection: "row", alignItems: "center", gap: ms(5), minHeight: ms(38), alignSelf: "flex-start" },
     helpContent: { gap: spacing.md, minWidth: 0, width: "100%", paddingTop: spacing.xs },
     helpStep: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, minWidth: 0 },
-    helpStepNumber: { width: 24, height: 24, borderRadius: 12, backgroundColor: theme.primaryLight,
+    helpStepNumber: { width: ms(24), height: ms(24), borderRadius: ms(12), backgroundColor: theme.primaryLight,
       justifyContent: "center", alignItems: "center", flexShrink: 0 },
     helpStepNumberText: { ...typography.caption, fontWeight: "800", color: theme.primary },
-    helpStepBody: { flex: 1, minWidth: 0, gap: 3 },
+    helpStepBody: { flex: 1, minWidth: 0, gap: ms(3) },
     helpStepTitle: { ...typography.bodySmall, color: theme.text, fontWeight: "700", flexShrink: 1 },
-    helpStepDescription: { ...typography.caption, color: theme.textSecondary, lineHeight: 18, flexShrink: 1 },
-    helpDownload: { alignSelf: "flex-start", minHeight: 36, flexDirection: "row",
-      alignItems: "center", gap: 6, paddingHorizontal: 10, maxWidth: "100%" },
+    helpStepDescription: { ...typography.caption, color: theme.textSecondary, lineHeight: ms(18), flexShrink: 1 },
+    helpDownload: { alignSelf: "flex-start", minHeight: ms(36), flexDirection: "row",
+      alignItems: "center", gap: ms(6), paddingHorizontal: ms(9), maxWidth: "100%" },
     helpDownloadText: { ...typography.caption, fontWeight: "700", color: theme.primary, flexShrink: 1 },
     helpQrGroup: { alignSelf: "flex-start", alignItems: "flex-start", gap: spacing.xs,
       maxWidth: "100%", minWidth: 0, marginTop: spacing.xs },
-    helperText: { ...typography.caption, color: theme.textMuted, lineHeight: 18 },
-    gatewayQrCard: { padding: 4, backgroundColor: "#FFFFFF", borderRadius: radius.sm },
+    helperText: { ...typography.caption, color: theme.textMuted, lineHeight: ms(18) },
+    gatewayQrCard: { padding: ms(4), backgroundColor: "#FFFFFF", borderRadius: radius.sm },
     errorRow: { flexDirection: "row", alignItems: "center", padding: spacing.sm, gap: spacing.sm,
       borderRadius: radius.md },
     errorText: { ...typography.caption, flex: 1 },

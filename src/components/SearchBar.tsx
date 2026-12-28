@@ -1,10 +1,11 @@
 import React, { useMemo, useRef, useState } from "react";
 import { View, TextInput, StyleSheet, Pressable } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "../hooks/useTheme";
 import { typography } from "../theme";
 import { AppTheme } from "../types";
 import { useTranslation } from "../i18n";
+import { ms } from "../theme/scale";
 
 interface Props {
   value: string;
@@ -30,7 +31,7 @@ export function SearchBar({
         {
           backgroundColor: theme.surface,
           borderColor: focused ? theme.primary : theme.border,
-          borderWidth: focused ? 1.5 : 1,
+          borderWidth: 1,
         },
       ]}
     >
@@ -38,7 +39,7 @@ export function SearchBar({
         style={styles.inputArea}
         onPress={() => inputRef.current?.focus()}
       >
-        <Ionicons name="search-outline" size={24} color={theme.textSecondary} />
+        <Ionicons name="search-outline" size={22} color={theme.textSecondary} />
         <TextInput
           ref={inputRef}
           value={value}
@@ -72,9 +73,9 @@ const createStyles = (theme: AppTheme) =>
     container: {
       flexDirection: "row",
       alignItems: "center",
-      borderRadius: 18,
-      paddingHorizontal: 16,
-      height: 50,
+      borderRadius: ms(18),
+      paddingHorizontal: ms(14),
+      height: ms(49),
       borderWidth: 1,
       boxShadow: theme.cardShadow,
     },
@@ -82,18 +83,18 @@ const createStyles = (theme: AppTheme) =>
       flex: 1,
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      minHeight: 48,
+      gap: ms(11),
+      minHeight: ms(43),
     },
     input: {
       flex: 1,
-      fontSize: 15,
-      lineHeight: 21,
+      fontSize: ms(16),
+      lineHeight: ms(22),
       paddingVertical: 0,
     },
     iconButton: {
-      width: 28,
-      height: 40,
+      width: ms(28),
+      height: ms(38),
       alignItems: "center",
       justifyContent: "center",
     },

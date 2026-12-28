@@ -2,6 +2,7 @@
   "ios": {
     "NSContactsUsageDescription": "Mijozni kontaktlardan tez qo‘shish uchun kontaktlarga ruxsat bering.",
     "NSCameraUsageDescription": "QR kod orqali SMS Gateway telefonini ulash uchun kameraga ruxsat bering.",
-    "NSFaceIDUsageDescription": "Qarz Daftar hisobingizni himoyalash uchun Face ID’dan foydalanadi."
+    "NSFaceIDUsageDescription": "Qarz Daftar hisobingizni himoyalash uchun Face ID’dan foydalanadi.",
+    "NSMicrophoneUsageDescription": "AI yordamchiga ovoz bilan qarz yozish va savol berish uchun mikrofonga ruxsat bering."
   }
 }

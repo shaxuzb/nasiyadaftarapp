@@ -102,6 +102,7 @@ export interface ChangesPage {
   clients: SyncedClient[];
   transactions: SyncedTransaction[];
   deletedClientUuids: string[];
+  deletedTransactionUuids: string[];
   cursor: string | null;
   hasMore: boolean;
 }

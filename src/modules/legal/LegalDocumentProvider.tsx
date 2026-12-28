@@ -15,9 +15,8 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { marked } from "marked";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView, type WebViewNavigation } from "react-native-webview";
 
@@ -35,6 +34,7 @@ import {
   type LegalDocument,
   type LegalDocumentKind,
 } from "./utils/legalDocument";
+import { ms } from "../../theme/scale";
 
 interface LegalDocumentContextValue {
   /** Shows the offer or the privacy policy. */
@@ -129,6 +129,9 @@ function LegalDocumentModal({
 
   const html = useMemo(() => {
     if (!document) return null;
+    // Read the first time a document opens, not as the app starts.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { marked } = require("marked") as typeof import("marked");
     const body = marked.parse(document.body, { async: false, gfm: true, breaks: true });
     return legalDocumentPage(body, {
       text: theme.text,
@@ -221,7 +224,7 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.background },
     header: {
-      minHeight: 56,
+      minHeight: ms(50),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
@@ -231,7 +234,7 @@ const createStyles = (theme: AppTheme) =>
       borderBottomColor: theme.border,
     },
     title: { flex: 1, ...typography.headingMedium, color: theme.text },
-    close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    close: { width: ms(41), height: ms(41), alignItems: "center", justifyContent: "center" },
     web: { flex: 1, backgroundColor: theme.background },
     center: {
       flex: 1,
@@ -243,16 +246,16 @@ const createStyles = (theme: AppTheme) =>
     },
     message: { ...typography.bodyMedium, color: theme.textSecondary, textAlign: "center" },
     primary: {
-      minHeight: 44,
-      minWidth: 160,
+      minHeight: ms(42),
+      minWidth: ms(150),
       paddingHorizontal: spacing.lg,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 12,
-      backgroundColor: theme.primary,
+      borderRadius: ms(12),
+      backgroundColor: theme.primaryFill,
     },
     primaryText: { ...typography.bodySmall, color: theme.surface, fontWeight: "800" },
-    link: { minHeight: 40, justifyContent: "center" },
+    link: { minHeight: ms(40), justifyContent: "center" },
     linkText: { ...typography.bodySmall, color: theme.primary, fontWeight: "700" },
     pressed: { opacity: 0.72 },
   });

@@ -6,6 +6,7 @@ import {
 } from "./sheets/TransactionSheet";
 import { TransactionDetailSheet } from "./sheets/TransactionDetailSheet";
 import { LanguageSheet } from "./sheets/LanguageSheet";
+import { AppIconSheet } from "../modules/app-icon/AppIconSheet";
 import { OrganizationProfileSheet } from "./sheets/OrganizationProfileSheet";
 import { PaymentCheckoutSheet } from "./sheets/PaymentCheckoutSheet";
 import { PaymentStatusSheet } from "./sheets/PaymentStatusSheet";
@@ -16,8 +17,34 @@ import { LegalSheet } from "./sheets/LegalSheet";
 import { DatePickerSheet } from "./sheets/DatePickerSheet";
 import { BlacklistOrganizationsSheet } from "./sheets/BlacklistOrganizationsSheet";
 import { OrganizationCurrencySheet } from "./sheets/OrganizationCurrencySheet";
+import { UnsentRecordsSheet } from "../modules/offline/components/UnsentRecordsSheet";
+import { CustomerInsightSheet } from "../modules/clients/components/CustomerInsightSheet";
+import { VoiceEntrySheet } from "../modules/ai-assistant/components/VoiceEntrySheet";
+import { DebtAnalysisSheet } from "../modules/ai-assistant/backend/DebtAnalysisSheet";
 
 export const sheetRegistry: SheetRegistry = {
+  customerInsight: {
+    component: CustomerInsightSheet,
+    // Nearly the whole screen: the full summary scrolls inside it.
+    snapPoints: ["92%"],
+    enablePanDownToClose: true,
+  },
+  voiceEntry: {
+    component: VoiceEntrySheet,
+    // As tall as the step it is on: listening, picking a customer, searching.
+    enableDynamicSizing: true,
+    enablePanDownToClose: true,
+  },
+  debtAnalysis: {
+    component: DebtAnalysisSheet,
+    snapPoints: ["92%"],
+    enablePanDownToClose: true,
+  },
+  unsentRecords: {
+    component: UnsentRecordsSheet,
+    snapPoints: ["75%"],
+    enablePanDownToClose: true,
+  },
   transaction: {
     component: TransactionSheet,
     provider: TransactionSheetProvider,
@@ -36,6 +63,11 @@ export const sheetRegistry: SheetRegistry = {
     enableDynamicSizing: true,
     enablePanDownToClose: true,
     dismissKeyboardOnOpen: false,
+  },
+  appIcon: {
+    component: AppIconSheet,
+    enableDynamicSizing: true,
+    enablePanDownToClose: true,
   },
   organizationProfile: {
     component: OrganizationProfileSheet,

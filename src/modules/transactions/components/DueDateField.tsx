@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
@@ -20,6 +20,7 @@ import { radius } from "../../../theme";
 import type { AppTheme } from "../../../types";
 import { addDays, todayDateOnly, type DateOnly } from "../../../utils/dateOnly";
 import { hapticTap } from "../../../utils/haptics";
+import { ms } from "../../../theme/scale";
 
 interface DueDateToggleProps {
   value: DateOnly | null;
@@ -189,31 +190,31 @@ export function DueDateToggle({ value, onChange, disabled }: DueDateToggleProps)
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    wrap: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
-    toggle: { flexDirection: "row", alignItems: "center", gap: 6 },
+    wrap: { flexDirection: "row", alignItems: "center", gap: ms(7), flexShrink: 1 },
+    toggle: { flexDirection: "row", alignItems: "center", gap: ms(6) },
     box: {
-      width: 18,
-      height: 18,
+      width: ms(18),
+      height: ms(18),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 5,
+      borderRadius: ms(5),
       borderWidth: 1.5,
       borderColor: theme.textMuted,
     },
-    boxChecked: { borderColor: theme.primary, backgroundColor: theme.primary },
-    toggleText: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: theme.textSecondary },
+    boxChecked: { borderColor: theme.primary, backgroundColor: theme.primaryFill },
+    toggleText: { fontSize: ms(12), lineHeight: ms(16), fontWeight: "600", color: theme.textSecondary },
     // As the add-customer sheet's date chip.
     chip: {
       maxWidth: 150,
-      minHeight: 28,
+      minHeight: ms(28),
       flexShrink: 1,
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 10,
+      gap: ms(4),
+      paddingHorizontal: ms(9),
       borderRadius: radius.full,
       backgroundColor: theme.primaryLight,
     },
-    chipText: { flexShrink: 1, fontSize: 12, fontWeight: "700", color: theme.primary },
+    chipText: { flexShrink: 1, fontSize: ms(12), fontWeight: "700", color: theme.primary },
     pressed: { opacity: 0.72 },
   });

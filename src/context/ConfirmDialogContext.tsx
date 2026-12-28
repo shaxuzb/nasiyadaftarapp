@@ -8,10 +8,13 @@ import React, {
   useState,
 } from "react";
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
+
 import { useTheme } from "../hooks/useTheme";
 import { useDismissOnAppLock } from "../modules/pin-auth/hooks/useDismissOnAppLock";
 import { radius, spacing, typography } from "../theme";
 import { useTranslation } from "../i18n";
+import { ms } from "../theme/scale";
 
 type ConfirmVariant = "default" | "danger";
 
@@ -83,8 +86,7 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
     [confirm],
   );
 
-  const confirmColor =
-    dialog.variant === "danger" ? theme.dangerColor : theme.primary;
+  const danger = dialog.variant === "danger";
 
   return (
     <ConfirmDialogContext.Provider value={value}>
@@ -97,7 +99,8 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
         onRequestClose={() => closeWith(false)}
       >
         <View style={styles.backdrop}>
-          <View
+          <Animated.View
+            entering={ZoomIn.duration(170).withInitialValues({ opacity: 0, transform: [{ scale: 0.94 }] })}
             style={[
               styles.card,
               {
@@ -111,7 +114,7 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
             </Text>
             <Text
               style={[
-                typography.bodySmall,
+                typography.bodyLarge,
                 { color: theme.textSecondary, marginTop: spacing.xs },
               ]}
             >
@@ -142,17 +145,17 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
                 style={[
                   styles.button,
                   {
-                    borderColor: confirmColor,
-                    backgroundColor: `${confirmColor}22`,
+                    borderColor: danger ? theme.dangerFill : theme.primary,
+                    backgroundColor: danger ? theme.dangerFill : theme.primaryLight,
                   },
                 ]}
               >
-                <Text style={[typography.label, { color: confirmColor }]}>
+                <Text style={[typography.label, { color: danger ? "#FFFFFF" : theme.primary }]}>
                   {dialog.confirmText}
                 </Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </Animated.View>
         </View>
       </Modal>
     </ConfirmDialogContext.Provider>
@@ -170,7 +173,7 @@ export function useConfirmDialog() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.36)",
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.lg,
@@ -179,7 +182,8 @@ const styles = StyleSheet.create({
     width: "100%",
     // A dialog is read in one glance; across a tablet it would not be.
     maxWidth: 440,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderCurve: "continuous",
     borderWidth: 1,
     padding: spacing.lg,
   },
@@ -190,7 +194,7 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
-    minHeight: 44,
+    minHeight: ms(45),
     borderRadius: radius.md,
     borderWidth: 1,
     alignItems: "center",

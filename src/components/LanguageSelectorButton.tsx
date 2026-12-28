@@ -7,9 +7,10 @@ import { radius, spacing, typography } from "../theme";
 import { useTheme } from "../hooks/useTheme";
 import { flagOf } from "../modules/phone/utils/phoneNumber";
 import { getSetupLanguage } from "../modules/setup/data/setupOptions";
+import { ms } from "../theme/scale";
 
 export const LanguageSelectorButton = React.memo(
-  function LanguageSelectorButton() {
+  function LanguageSelectorButton({ onHero = false }: { onHero?: boolean }) {
     const theme = useTheme();
     const styles = useMemo(() => createStyles(theme), [theme]);
     const { locale, t } = useTranslation();
@@ -25,11 +26,11 @@ export const LanguageSelectorButton = React.memo(
         accessibilityLabel={t("auth.language")}
         accessibilityHint={t("auth.chooseLanguage")}
         onPress={handlePress}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.button, onHero && styles.buttonOnHero, pressed && styles.pressed]}
       >
         {/* The language in use, by its flag, as in the profile. */}
         <Text style={styles.flag}>{flagOf(getSetupLanguage(locale).flag)}</Text>
-        <Text style={styles.label}>{locale.toUpperCase()}</Text>
+        <Text style={[styles.label, onHero && styles.labelOnHero]}>{locale.toUpperCase()}</Text>
       </Pressable>
     );
   },
@@ -38,23 +39,27 @@ export const LanguageSelectorButton = React.memo(
 const createStyles = (theme: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
     button: {
-      minWidth: 64,
-      minHeight: 44,
+      minWidth: ms(60),
+      minHeight: ms(42),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: spacing.xs,
       paddingHorizontal: spacing.sm,
-      borderRadius: radius.full,
+      borderRadius: ms(14),
+      borderCurve: "continuous",
       borderWidth: 1,
-      borderColor: `${theme.primary}55`,
-      backgroundColor: theme.primaryLight,
+      borderColor: theme.border,
+      backgroundColor: theme.surface,
     },
+    // On the dark header of the sign-in screen.
+    buttonOnHero: { borderColor: "transparent", backgroundColor: "rgba(255, 255, 255, 0.12)" },
+    labelOnHero: { color: "#FFFFFF" },
     label: {
       ...typography.caption,
-      color: theme.primary,
+      color: theme.text,
       fontWeight: "800",
     },
-    flag: { fontSize: 17, lineHeight: 22 },
+    flag: { fontSize: ms(17), lineHeight: ms(22) },
     pressed: { opacity: 0.72 },
   });

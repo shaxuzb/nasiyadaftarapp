@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { BottomSheetView } from "@gorhom/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -28,6 +28,7 @@ import {
 } from "../../utils/dateOnly";
 import { hapticTap } from "../../utils/haptics";
 import type { SheetRenderProps } from "../types";
+import { ms } from "../../theme/scale";
 
 const QUICK_PICKS: ReadonlyArray<{
   labelKey: TranslateKey;
@@ -373,17 +374,17 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.sm,
     },
     iconWrap: {
-      width: 40,
-      height: 40,
+      width: ms(38),
+      height: ms(38),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 13,
+      borderRadius: ms(13),
       backgroundColor: theme.primaryLight,
     },
     title: { flex: 1, ...typography.headingMedium, color: theme.text },
     closeButton: {
-      width: 40,
-      height: 40,
+      width: ms(38),
+      height: ms(38),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
@@ -391,9 +392,9 @@ const createStyles = (theme: AppTheme) =>
     },
     quickPicks: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
     quickPick: {
-      minHeight: 34,
+      minHeight: ms(34),
       justifyContent: "center",
-      paddingHorizontal: 12,
+      paddingHorizontal: ms(11),
       borderRadius: radius.full,
       borderWidth: 1,
       borderColor: theme.border,
@@ -415,8 +416,8 @@ const createStyles = (theme: AppTheme) =>
       justifyContent: "space-between",
     },
     navButton: {
-      width: 40,
-      height: 40,
+      width: ms(38),
+      height: ms(38),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
@@ -425,9 +426,9 @@ const createStyles = (theme: AppTheme) =>
     heading: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
+      gap: ms(4),
       paddingHorizontal: spacing.sm,
-      paddingVertical: 6,
+      paddingVertical: ms(6),
       borderRadius: radius.sm,
     },
     headingText: {
@@ -446,19 +447,19 @@ const createStyles = (theme: AppTheme) =>
     },
     dayCell: {
       flex: 1,
-      height: 42,
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
     },
     dayBubble: {
-      width: 38,
-      height: 38,
+      width: ms(36),
+      height: ms(36),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
     },
     dayBubbleToday: { borderWidth: 1.5, borderColor: theme.primary },
-    dayBubbleSelected: { backgroundColor: theme.primary },
+    dayBubbleSelected: { backgroundColor: theme.primaryFill },
     dayBubblePressed: { backgroundColor: theme.primaryLight },
     dayText: {
       ...typography.bodyMedium,
@@ -474,7 +475,7 @@ const createStyles = (theme: AppTheme) =>
     },
     monthCell: {
       width: "33.333%",
-      height: 48,
+      height: ms(45),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.md,

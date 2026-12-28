@@ -9,6 +9,8 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+// Sizes in styles are wrapped in ms() (scaled to the screen): compare the drawn numbers.
+{ const read = fs.readFileSync; fs.readFileSync = (...args) => { const out = read(...args); return typeof out === "string" ? out.replace(/\bms\((\d+(?:\.\d+)?)\)/g, "$1") : out; }; }
 const vm = require("node:vm");
 const ts = require("typescript");
 
@@ -93,7 +95,7 @@ assert.match(
   "SMS package rows show the old price and badge above the price",
 );
 // One package per row, so the discount has room next to the name.
-assert.match(screen, /packageGrid: \{ gap: 10 \}/);
+assert.match(screen, /packageGrid: \{ gap: 9 \}/);
 assert.match(screen, /<SmsPackageRow\s+key=\{item\.id\}\s+item=\{item\}\s+onPress=\{openPackagePayment\}/);
 assert.doesNotMatch(screen, /width: "48\.7%"/, "Half-width package cards cannot hold a discount");
 assert.match(

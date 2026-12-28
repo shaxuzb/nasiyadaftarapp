@@ -2,8 +2,9 @@ import React, { useCallback, useRef } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTranslation } from "../../../i18n";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   onRead: (rawCode: string) => void;
@@ -68,15 +69,15 @@ export function SmsGatewayQrScanner({ onRead, onClose }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#090E1D" },
-  header: { height: 60, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
-  close: { width: 44, height: 44, justifyContent: "center", alignItems: "center" },
-  title: { flex: 1, color: "#FFFFFF", textAlign: "center", fontSize: 17, fontWeight: "700" },
+  header: { height: ms(56), flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: ms(11) },
+  close: { width: ms(41), height: ms(41), justifyContent: "center", alignItems: "center" },
+  title: { flex: 1, color: "#FFFFFF", textAlign: "center", fontSize: ms(17), fontWeight: "700" },
   cameraContainer: { flex: 1, overflow: "hidden" },
-  overlay: { flex: 1, alignItems: "center", justifyContent: "center", gap: 20 },
-  finder: { width: 248, height: 248, borderWidth: 3, borderColor: "#FFFFFF", borderRadius: 22 },
-  hint: { textAlign: "center", color: "#FFFFFF", paddingHorizontal: 28, fontSize: 14, lineHeight: 21 },
-  permission: { flex: 1, gap: 24, alignItems: "center", justifyContent: "center", padding: 28 },
-  permissionButton: { borderRadius: 12, paddingHorizontal: 20, paddingVertical: 13, backgroundColor: "#FFFFFF" },
-  permissionButtonText: { color: "#090E1D", fontSize: 14, fontWeight: "700" },
-  manualHint: { color: "#FFFFFF", textDecorationLine: "underline", fontSize: 13 },
+  overlay: { flex: 1, alignItems: "center", justifyContent: "center", gap: ms(18) },
+  finder: { width: ms(233), height: ms(233), borderWidth: 3, borderColor: "#FFFFFF", borderRadius: ms(22) },
+  hint: { textAlign: "center", color: "#FFFFFF", paddingHorizontal: ms(25), fontSize: ms(14), lineHeight: ms(21) },
+  permission: { flex: 1, gap: ms(21), alignItems: "center", justifyContent: "center", padding: ms(25) },
+  permissionButton: { borderRadius: ms(12), paddingHorizontal: ms(18), paddingVertical: ms(11), backgroundColor: "#FFFFFF" },
+  permissionButtonText: { color: "#090E1D", fontSize: ms(14), fontWeight: "700" },
+  manualHint: { color: "#FFFFFF", textDecorationLine: "underline", fontSize: ms(13) },
 });

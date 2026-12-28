@@ -98,7 +98,8 @@ export function applyPendingToHistory(
         customerId: customer.id,
         type: data.type,
         amount: data.amount,
-        date: data.date ?? operation.occurredAt.slice(0, 10),
+        // With the time it was written, as the server shows it once it is sent.
+        date: !data.date || operation.occurredAt.startsWith(data.date) ? operation.occurredAt : data.date,
         note: data.note,
         ...(data.dueDate ? { dueDate: data.dueDate } : {}),
         uuid: data.uuid,

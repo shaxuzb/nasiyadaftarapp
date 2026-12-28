@@ -1,5 +1,5 @@
 // @ts-expect-error This standalone Node test imports the TypeScript module directly.
-import { isSmsRecipientSelectable, markRecipientsSentToday, selectEligibleRecipients } from "./recipientSelection.ts";
+import { isSmsRecipientSelectable, markRecipientsSentToday, overdueRecipients, selectEligibleRecipients } from "./recipientSelection.ts";
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
@@ -35,6 +35,27 @@ assert(
   ]).size === 1,
   "select all should exclude missing-phone recipients",
 );
+
+// The SMS left cut the selection, in the list's order; those with no phone take none of them.
+const many = [
+  { id: 1, canSend: true, phone: "" },
+  { id: 2, canSend: true, phone: "+998901234567" },
+  { id: 3, canSend: true, phone: "+998901234568" },
+  { id: 4, canSend: true, phone: "+998901234569" },
+];
+assert([...selectEligibleRecipients(many, 2)].join() === "2,3", "No more than the SMS left");
+assert(selectEligibleRecipients(many, 0).size === 0, "None left, none ticked");
+assert(selectEligibleRecipients(many, null).size === 3, "No limit ticks everyone");
+
+// The late ones: longest late first, then the bigger amount; the list itself is not reordered.
+const debts = [
+  { id: 1, overdueAmount: 0, overdueDays: 0 },
+  { id: 2, overdueAmount: 100, overdueDays: 5 },
+  { id: 3, overdueAmount: 50, overdueDays: 38 },
+  { id: 4, overdueAmount: 900, overdueDays: 5 },
+];
+assert(overdueRecipients(debts).map((item) => item.id).join() === "3,4,2", "Longest late first");
+assert(debts[1].id === 2, "The loaded list keeps its order");
 
 // Marking a client as sent today closes them to another SMS at once.
 const page = [

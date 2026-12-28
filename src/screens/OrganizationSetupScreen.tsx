@@ -2,7 +2,7 @@ import { VideoLessonButton } from "../modules/video-lessons/components/VideoLess
 import { getOrganizationNameError } from "../modules/organization/utils/organizationNameError";
 import React, { useCallback, useState } from "react";
 import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -22,6 +22,7 @@ import { buildOrganizationSetupPayload } from "../modules/organization/utils/org
 import type { OrganizationRequest } from "../modules/organization/types";
 import { radius, spacing, typography } from "../theme";
 import { hapticError } from "../utils/haptics";
+import { ms } from "../theme/scale";
 
 export function OrganizationSetupScreen() {
   const theme = useTheme();
@@ -230,8 +231,8 @@ const organizationSetupStyles = StyleSheet.create({
       borderRadius: radius.xl,
     },
     iconWrap: {
-      width: 66,
-      height: 66,
+      width: ms(62),
+      height: ms(62),
       alignItems: "center",
       justifyContent: "center",
       alignSelf: "center",

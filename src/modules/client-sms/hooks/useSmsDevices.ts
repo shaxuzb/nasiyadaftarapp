@@ -24,12 +24,12 @@ function useSmsDeviceScope() {
  * shows it and only while that screen is in front. Each caller that polls
  * runs its own timer, so a second view of the same data passes false.
  */
-export function useSmsDevices({ poll = false }: { poll?: boolean } = {}) {
+export function useSmsDevices({ poll = false, wanted = true }: { poll?: boolean; wanted?: boolean } = {}) {
   const { scope, enabled } = useSmsDeviceScope();
   return useQuery({
     queryKey: queryKeys.clientSmsDevices(scope),
     queryFn: ({ signal }) => getSmsDevices(signal),
-    enabled,
+    enabled: enabled && wanted,
     staleTime: 15_000,
     refetchInterval: poll ? 30_000 : false,
   });

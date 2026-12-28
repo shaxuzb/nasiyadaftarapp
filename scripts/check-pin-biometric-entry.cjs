@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+// Sizes in styles are wrapped in ms() (scaled to the screen): compare the drawn numbers.
+{ const read = fs.readFileSync; fs.readFileSync = (...args) => { const out = read(...args); return typeof out === "string" ? out.replace(/\bms\((\d+(?:\.\d+)?)\)/g, "$1") : out; }; }
 
 const context = fs.readFileSync(
   "src/modules/pin-auth/context/AppLockContext.tsx",
@@ -14,7 +16,7 @@ assert.match(
   gate,
   /index === 9[\s\S]*biometricEnabled[\s\S]*finger-print-outline/,
 );
-assert.match(gate, /fontSize: 30/);
+assert.match(gate, /fontSize: 29/);
 
 // The provider holds two similarly named things: `setBiometricEnabledState` is
 // the useState setter, while `setBiometricEnabled` is the action that prompts

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { type AppTheme } from "../types";
 import { radius, spacing, typography } from "../theme";
 import { useTranslation } from "../i18n";
+import { ms } from "../theme/scale";
 
 interface Props {
   children: ReactNode;
@@ -83,7 +84,7 @@ class AppErrorBoundaryView extends React.Component<BoundaryProps, State> {
           onPress={this.handleRetry}
           style={({ pressed }) => [
             styles.button,
-            { backgroundColor: theme.primary, opacity: pressed ? 0.75 : 1 },
+            { backgroundColor: theme.primaryFill, opacity: pressed ? 0.75 : 1 },
           ]}
         >
           <Text style={styles.buttonText}>{copy.retryLabel}</Text>
@@ -106,8 +107,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   button: {
-    minHeight: 48,
-    minWidth: 160,
+    minHeight: ms(43),
+    minWidth: ms(150),
     alignItems: "center",
     justifyContent: "center",
     marginTop: spacing.lg,
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "#FFFFFF",
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "700",
   },
 });

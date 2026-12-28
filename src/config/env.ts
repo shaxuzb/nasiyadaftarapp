@@ -1,11 +1,11 @@
 import { isValidPublicApiBaseUrl, resolveApiBaseUrl } from "./apiBaseUrl";
+import { cleanEnvValue } from "./envValue";
 
-const configuredApiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
-// process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+const configuredApiBaseUrl = cleanEnvValue(process.env.EXPO_PUBLIC_API_BASE_URL);
 
-// Despite the host name, nasiya-test-api.crmuz.uz IS the production backend;
-// there is no separate staging deployment today. The two constants stay split
-// so that introducing one later only means changing the development value.
+// nasiya-api.crmuz.uz is production, nasiya-test-api.crmuz.uz the test server.
+// To work against the test server, set EXPO_PUBLIC_API_BASE_URL in .env; never
+// write an address into the line above, or a release would ship with it.
 // Both are also pinned per build profile in eas.json, so a release never
 // depends on a .env file reaching the build machine.
 const DEFAULT_DEVELOPMENT_API_BASE_URL = "https://nasiya-api.crmuz.uz/api";
@@ -34,7 +34,7 @@ export function assertPublicRuntimeConfig(): void {
 assertPublicRuntimeConfig();
 
 export const GOOGLE_AUTH_CONFIG = {
-  androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-  iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+  androidClientId: cleanEnvValue(process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID),
+  iosClientId: cleanEnvValue(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID),
+  webClientId: cleanEnvValue(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID),
 };

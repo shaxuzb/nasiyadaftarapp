@@ -4,7 +4,7 @@ import { useOrganizationAccess } from "../modules/organization/hooks/useOrganiza
 import { useOrganizationProfileUpdate } from "../modules/organization/hooks/useOrganizationProfileUpdate";
 import { getOrganizationNameError } from "../modules/organization/utils/organizationNameError";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -31,6 +31,7 @@ import { getSetupLanguage } from "../modules/setup/data/setupOptions";
 import { radius, spacing, typography } from "../theme";
 import type { AppTheme } from "../types";
 import { closeQuickMenu, useQuickMenuOpen } from "./quickMenuState";
+import { ms } from "../theme/scale";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -373,7 +374,7 @@ const createStyles = (theme: AppTheme) =>
       borderCurve: "continuous",
       overflow: "hidden",
       shadowColor: "#000",
-      shadowOffset: { width: 8, height: 0 },
+      shadowOffset: { width: ms(8), height: 0 },
       shadowOpacity: 0.18,
       shadowRadius: 24,
       elevation: 24,
@@ -392,17 +393,17 @@ const createStyles = (theme: AppTheme) =>
       marginBottom: spacing.md,
     },
     avatar: {
-      width: 56,
-      height: 56,
+      width: ms(53),
+      height: ms(53),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 18,
+      borderRadius: ms(18),
       borderCurve: "continuous",
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
     },
     closeButton: {
-      width: 36,
-      height: 36,
+      width: ms(34),
+      height: ms(34),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
@@ -416,20 +417,20 @@ const createStyles = (theme: AppTheme) =>
       letterSpacing: 0.5,
     },
     organizationName: {
-      marginTop: 2,
+      marginTop: ms(2),
       color: theme.text,
-      fontSize: 20,
-      lineHeight: 26,
+      fontSize: ms(20),
+      lineHeight: ms(26),
       fontWeight: "800",
       letterSpacing: -0.3,
     },
-    organizationMeta: { ...typography.bodySmall, marginTop: 2, color: theme.textSecondary },
+    organizationMeta: { ...typography.bodySmall, marginTop: ms(2), color: theme.textSecondary },
     switchButton: {
-      minHeight: 44,
+      minHeight: ms(42),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 8,
+      gap: ms(7),
       marginTop: spacing.md,
       paddingHorizontal: spacing.md,
       borderRadius: radius.md,
@@ -442,7 +443,7 @@ const createStyles = (theme: AppTheme) =>
     sectionTitle: {
       ...typography.caption,
       marginBottom: spacing.sm,
-      marginLeft: 4,
+      marginLeft: ms(4),
       color: theme.textMuted,
       fontWeight: "700",
       textTransform: "uppercase",
@@ -459,41 +460,41 @@ const createStyles = (theme: AppTheme) =>
       boxShadow: theme.cardShadow,
     },
     row: {
-      minHeight: 64,
+      minHeight: ms(58),
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      paddingHorizontal: 14,
+      gap: ms(11),
+      paddingHorizontal: ms(12),
       paddingVertical: spacing.sm,
     },
     rowPressed: { backgroundColor: theme.inputBackground },
     rowDivider: { borderBottomWidth: 1, borderBottomColor: theme.border },
     rowIcon: {
-      width: 40,
-      height: 40,
+      width: ms(38),
+      height: ms(38),
       flexShrink: 0,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 12,
+      borderRadius: ms(12),
       borderCurve: "continuous",
       backgroundColor: theme.primaryLight,
     },
-    flag: { fontSize: 22, lineHeight: 28 },
-    rowCopy: { minWidth: 0, flex: 1, gap: 2 },
+    flag: { fontSize: ms(22), lineHeight: ms(28) },
+    rowCopy: { minWidth: 0, flex: 1, gap: ms(2) },
     rowTitle: { ...typography.label, color: theme.text, fontWeight: "700" },
     rowValue: { ...typography.caption, color: theme.textMuted },
     rowEnd: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
     currencyValue: {
       flexDirection: "row",
       alignItems: "baseline",
-      gap: 4,
-      paddingHorizontal: 9,
-      paddingVertical: 4,
+      gap: ms(4),
+      paddingHorizontal: ms(8),
+      paddingVertical: ms(4),
       borderRadius: radius.full,
       backgroundColor: theme.primaryLight,
     },
-    currencyCode: { color: theme.primary, fontSize: 12, lineHeight: 16, fontWeight: "800", letterSpacing: 0.3 },
-    currencySymbol: { color: theme.primary, fontSize: 12, lineHeight: 16, fontWeight: "600" },
+    currencyCode: { color: theme.primary, fontSize: ms(12), lineHeight: ms(16), fontWeight: "800", letterSpacing: 0.3 },
+    currencySymbol: { color: theme.primary, fontSize: ms(12), lineHeight: ms(16), fontWeight: "600" },
     footer: {
       ...typography.caption,
       paddingTop: spacing.sm,

@@ -5,12 +5,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../context/AuthContext";
 import { useNetworkStatus } from "../../../core/network/NetworkProvider";
 import { invalidateClientDomain } from "../../../core/query/clientInvalidation";
+import { setChangesReader } from "../../../core/query/liveChanges";
 import { getOrganizationQueryScope } from "../../../core/query/organizationScope";
-import { queryKeys } from "../../../core/query/queryKeys";
+import { queryKeys, type QueryScope } from "../../../core/query/queryKeys";
 import { getAuthSessionSync } from "../../../services/authStorage";
 import { getOutboxOperations, loadOutbox, useOutbox } from "../db/outboxRepository";
 import { isServerDown, requestHealthCheck, useIsServerDown } from "../state/serverStatus";
-import { onSyncRequested, setSyncing } from "../state/syncStatus";
+import { onChangesRequested, onSyncRequested, setSyncing } from "../state/syncStatus";
+import { finishScreenChanges, noScreenChanges, showChangesPage } from "../sync/changesToCache";
 import { runSync } from "../sync/syncEngine";
 import { retryDelayMs } from "../sync/syncParsing";
 
@@ -26,6 +28,8 @@ interface RoundRequest {
   pull: boolean;
   /** Afterwards, every screen on view asks the server again (it was down). */
   refresh: boolean;
+  /** The server said something changed: if it cannot be read in, the screens ask again. */
+  signal?: boolean;
 }
 
 /**
@@ -33,7 +37,9 @@ interface RoundRequest {
  * the queued writes first, then brings in the organization's changes. It
  * runs on sign-in, when the server is back (then the screens are refreshed
  * too, after the queue, so nothing is counted twice), when the connection
- * or the app comes back, and soon after a write is queued.
+ * or the app comes back, soon after a write is queued, and when the live
+ * connection says something changed (RealtimeController). What a round brings
+ * in goes to the phone's copy and onto the screens, row by row.
  *
  * While the server is down no round is tried: ServerHealthMonitor asks
  * GET /health and its answer starts the next round. A round that failed for
@@ -59,6 +65,12 @@ export function OfflineSyncController() {
   const lastPullAt = useRef(0);
   const running = useRef(false);
   const next = useRef<RoundRequest | null>(null);
+  /** Waiting for the next round's changes to be on screen. */
+  const readers = useRef<{ scope: QueryScope; done: (read: boolean) => void }[]>([]);
+
+  const answerReaders = (list: typeof readers.current, organization: number | null) => {
+    for (const { scope: wanted, done } of list) done(wanted === organization);
+  };
 
   const clearRetry = () => {
     if (retryTimer.current) clearTimeout(retryTimer.current);
@@ -68,17 +80,25 @@ export function OfflineSyncController() {
   const run = useCallback(
     async (request: RoundRequest) => {
       const { userId: forUser, organizationId: forOrganization, offline } = latest.current;
-      if (forUser === null || forOrganization === null || offline) return;
+      if (forUser === null || forOrganization === null || offline) {
+        answerReaders(readers.current.splice(0), null);
+        return;
+      }
       if (running.current) {
         next.current = {
           pull: request.pull || Boolean(next.current?.pull),
           refresh: request.refresh || Boolean(next.current?.refresh),
+          signal: request.signal || Boolean(next.current?.signal),
         };
         return;
       }
       running.current = true;
       clearRetry();
       setSyncing(true);
+      const hadPending = hasPending();
+      const waiting = request.pull ? readers.current.splice(0) : [];
+      const onScreen = noScreenChanges();
+      let readEverything = false;
       let outcome;
       try {
         outcome = await runSync({
@@ -86,17 +106,35 @@ export function OfflineSyncController() {
           organizationId: forOrganization,
           deviceId: getAuthSessionSync()?.uniqueId,
           pull: request.pull,
+          onChanges: (page, everything) => {
+            // The first, full load: the list is read once after it instead.
+            if (everything) readEverything = true;
+            else showChangesPage(queryClient, forOrganization, page, onScreen);
+          },
         });
       } finally {
         running.current = false;
         setSyncing(false);
       }
+      const read = outcome.kind === "done" && outcome.pulled;
+      answerReaders(waiting, read ? forOrganization : null);
 
       const sameAccount =
         latest.current.userId === forUser && latest.current.organizationId === forOrganization;
+      // The server answered, but left writes it had waiting unanswered: it
+      // is in trouble, so they go again later, less and less often, not in a
+      // tight loop.
+      const stalled = outcome.kind === "done" && !outcome.pushed && hadPending && hasPending();
       if (outcome.kind === "done") {
-        failures.current = 0;
+        if (!stalled) failures.current = 0;
         if (request.pull) lastPullAt.current = Date.now();
+        if (sameAccount && !outcome.pushed && !request.refresh) {
+          const unread = readEverything || (request.signal && !outcome.pulled);
+          void (unread
+            ? invalidateClientDomain(queryClient, forOrganization, "refresh")
+            : finishScreenChanges(queryClient, forOrganization, onScreen)
+          ).catch(() => undefined);
+        }
         if (sameAccount && (outcome.pushed || request.refresh)) {
           // What was sent now comes from the server: lists, histories and an
           // open customer, including one that only had a stand-in id.
@@ -109,7 +147,8 @@ export function OfflineSyncController() {
           // The rest of what is on view (the inbox, SMS, the plan) as well.
           void queryClient.refetchQueries({ type: "active" }).catch(() => undefined);
         }
-      } else if (outcome.kind === "failed" && hasPending()) {
+      }
+      if ((outcome.kind === "failed" || stalled) && hasPending()) {
         // The server answered with an error: again later, while something waits.
         const delay = retryDelayMs(failures.current);
         failures.current += 1;
@@ -120,10 +159,13 @@ export function OfflineSyncController() {
 
       const queued = next.current;
       next.current = null;
-      if (outcome.kind !== "done" && outcome.kind !== "failed") return;
+      if (outcome.kind !== "done" && outcome.kind !== "failed") {
+        answerReaders(readers.current.splice(0), null);
+        return;
+      }
       if (queued) void run(queued);
       // Written while this round ran: sent shortly, in the next one.
-      else if (outcome.kind === "done" && hasPending() && !isServerDown()) {
+      else if (outcome.kind === "done" && !stalled && hasPending() && !isServerDown()) {
         retryTimer.current = setTimeout(() => void run({ pull: false, refresh: false }), SEND_AFTER_MS);
       }
     },
@@ -204,6 +246,23 @@ export function OfflineSyncController() {
       }),
     [run],
   );
+
+  // The live connection: another phone changed something, or this one just did.
+  useEffect(() => {
+    const unsubscribe = onChangesRequested(() => void run({ pull: true, refresh: false, signal: true }));
+    setChangesReader(
+      (wanted) =>
+        new Promise<boolean>((done) => {
+          readers.current.push({ scope: wanted, done });
+          void run({ pull: true, refresh: false });
+        }),
+    );
+    return () => {
+      unsubscribe();
+      setChangesReader(null);
+      answerReaders(readers.current.splice(0), null);
+    };
+  }, [run]);
 
   useEffect(() => clearRetry, []);
 

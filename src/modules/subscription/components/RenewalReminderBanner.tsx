@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -16,6 +16,7 @@ import {
   parseRenewalReminderDismissal,
   toLocalDayKey,
 } from "../utils/subscriptionPeriod";
+import { ms } from "../../../theme/scale";
 
 const STORAGE_KEY = "renewal_reminder_dismissed_v1";
 
@@ -130,40 +131,40 @@ export function RenewalReminderBanner() {
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     banner: {
-      minHeight: 48,
+      minHeight: ms(43),
       flexDirection: "row",
       alignItems: "center",
-      marginHorizontal: 16,
-      marginBottom: 8,
-      borderRadius: 14,
+      marginHorizontal: ms(14),
+      marginBottom: ms(7),
+      borderRadius: ms(14),
       borderWidth: 1,
       borderColor: `${theme.warningColor}55`,
       backgroundColor: `${theme.warningColor}12`,
     },
     main: {
       flex: 1,
-      minHeight: 48,
+      minHeight: ms(43),
       flexDirection: "row",
       alignItems: "center",
-      gap: 9,
-      paddingLeft: 12,
-      paddingVertical: 6,
+      gap: ms(8),
+      paddingLeft: ms(11),
+      paddingVertical: ms(6),
     },
-    copy: { flex: 1, minWidth: 0, gap: 1 },
+    copy: { flex: 1, minWidth: 0, gap: ms(1) },
     title: {
       color: theme.text,
-      fontSize: 13,
-      lineHeight: 17,
+      fontSize: ms(13),
+      lineHeight: ms(17),
       fontWeight: "800",
     },
     subtitle: {
       color: theme.textSecondary,
-      fontSize: 11,
-      lineHeight: 15,
+      fontSize: ms(12),
+      lineHeight: ms(16),
     },
     close: {
-      width: 40,
-      height: 48,
+      width: ms(38),
+      height: ms(45),
       alignItems: "center",
       justifyContent: "center",
     },

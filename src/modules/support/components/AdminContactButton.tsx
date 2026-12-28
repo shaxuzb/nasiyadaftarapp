@@ -8,13 +8,14 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useTheme } from "../../../hooks/useTheme";
 import { radius, spacing, typography } from "../../../theme";
 import { AppTheme } from "../../../types";
 import { useAdminContact } from "../hooks/useAdminContact";
 import { useTranslation } from "../../../i18n";
+import { ms } from "../../../theme/scale";
 
 interface AdminContactButtonProps {
   variant?: "compact" | "card";
@@ -99,7 +100,7 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.surface,
     },
     compact: {
-      minHeight: 44,
+      minHeight: ms(42),
       alignSelf: "center",
       paddingHorizontal: spacing.sm,
       paddingVertical: spacing.xs,
@@ -108,37 +109,37 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: "transparent",
     },
     card: {
-      minHeight: 60,
-      paddingHorizontal: 13,
+      minHeight: ms(54),
+      paddingHorizontal: ms(11),
       paddingVertical: spacing.sm,
       borderRadius: radius.lg,
       boxShadow: theme.cardShadow,
     },
     iconWrap: {
-      width: 30,
-      height: 30,
+      width: ms(30),
+      height: ms(30),
       flexShrink: 0,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 10,
+      borderRadius: ms(10),
       borderCurve: "continuous",
       backgroundColor: theme.primaryLight,
     },
     cardIconWrap: {
-      width: 38,
-      height: 38,
-      borderRadius: 12,
+      width: ms(36),
+      height: ms(36),
+      borderRadius: ms(12),
     },
     compactIconWrap: {
-      width: 24,
-      height: 24,
+      width: ms(24),
+      height: ms(24),
       borderRadius: radius.full,
       backgroundColor: "transparent",
     },
     copy: {
       minWidth: 0,
       flex: 1,
-      gap: 1,
+      gap: ms(1),
     },
     compactCopy: {
       flex: 0,

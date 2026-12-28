@@ -11,11 +11,14 @@ import type {
 } from "../modules/subscription/types";
 import type { PendingPaymentReference } from "../modules/payments/types";
 import type { BlacklistedOrganization } from "../modules/clients/types";
+import type { CustomerInsight } from "../modules/clients/utils/customerInsight";
+import type { VoiceProposal } from "../modules/ai-assistant/backend/aiContract";
 
 export type SheetType =
   | "transaction"
   | "transactionDetail"
   | "language"
+  | "appIcon"
   | "organizationProfile"
   | "staff"
   | "paymentCheckout"
@@ -26,7 +29,11 @@ export type SheetType =
   | "legal"
   | "datePicker"
   | "blacklistOrganizations"
-  | "organizationCurrency";
+  | "organizationCurrency"
+  | "unsentRecords"
+  | "customerInsight"
+  | "voiceEntry"
+  | "debtAnalysis";
 
 export interface TransactionSheetProps {
   customerId: number;
@@ -37,6 +44,17 @@ export interface TransactionSheetProps {
   isBlacklisted?: boolean;
   onOpenProfile?: () => void;
   currentBalance?: number;
+  /** Filled in from what the AI assistant understood; the user still saves. */
+  prefill?: {
+    /** null when it was not said: the form asks for it. */
+    amount: number | null;
+    note: string;
+    dueDate: string | null;
+    /** What was heard, shown above the fields with anything worth checking. */
+    voice?: VoiceProposal;
+  };
+  /** Opened by speaking: pick another customer for the same entry. */
+  onChangeCustomer?: () => void;
 }
 
 export interface TransactionDetailSheetProps {
@@ -45,6 +63,27 @@ export interface TransactionDetailSheetProps {
 }
 
 export type LanguageSheetProps = Record<never, never>;
+
+export type AppIconSheetProps = Record<never, never>;
+
+
+export type UnsentRecordsSheetProps = Record<never, never>;
+
+export interface CustomerInsightSheetProps {
+  insight: CustomerInsight;
+  customerName: string;
+  /** What the customer owes now, as the customer screen shows it. */
+  balance?: number;
+}
+
+export interface VoiceEntrySheetProps {
+  /** Already heard: only the customer is to be picked. Without it, it listens. */
+  proposal?: VoiceProposal;
+}
+
+export interface DebtAnalysisSheetProps {
+  target: { kind: "client"; id: number; name: string; phone?: string } | { kind: "shop" };
+}
 
 export type TelegramBotsSheetProps = Record<never, never>;
 
@@ -113,6 +152,7 @@ export interface SheetPropsMap {
   transaction: TransactionSheetProps;
   transactionDetail: TransactionDetailSheetProps;
   language: LanguageSheetProps;
+  appIcon: AppIconSheetProps;
   organizationProfile: OrganizationProfileSheetProps;
   staff: StaffSheetProps;
   paymentCheckout: PaymentCheckoutSheetProps;
@@ -124,6 +164,10 @@ export interface SheetPropsMap {
   datePicker: DatePickerSheetProps;
   blacklistOrganizations: BlacklistOrganizationsSheetProps;
   organizationCurrency: OrganizationCurrencySheetProps;
+  unsentRecords: UnsentRecordsSheetProps;
+  customerInsight: CustomerInsightSheetProps;
+  voiceEntry: VoiceEntrySheetProps;
+  debtAnalysis: DebtAnalysisSheetProps;
 }
 
 export interface SheetRenderProps<T extends SheetType> {
@@ -139,6 +183,12 @@ export interface SheetDefinition<T extends SheetType> {
   provider?: ComponentType<SheetRenderProps<T> & { children: ReactNode }>;
   enableDynamicSizing?: boolean;
   enablePanDownToClose?: boolean;
+  /**
+   * Who keeps the sheet's inputs above the keyboard. "sheet" (default): the
+   * sheet lifts itself, with the keyboard bridge repairing Android's keyboard
+   * events. "self": the content does it (the AI chat), and the sheet stays put.
+   */
+  keyboardHandling?: "sheet" | "self";
   /** Keyboard dismissal is needed only for sheets that can open from text input flows. */
   dismissKeyboardOnOpen?: boolean;
   /**

@@ -4,11 +4,23 @@ import {
   formatLocalizedDate,
   formatLocalizedDateTime,
   formatLocalizedDisplayedBalance,
+  provideMonthNames,
   registerCurrencySymbols,
+  writeDay,
   // @ts-expect-error Standalone Node test imports the TypeScript module directly.
 } from "./formatters.ts";
 
 const day = formatLocalizedDate(new Date(2026, 9, 21), "uz");
+
+/* A phone that does not know Uzbek answers in its own language: the app's month names instead. */
+
+const russianPhone = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "short", year: "numeric" });
+const january = new Date(2027, 0, 23);
+assert.equal(writeDay(january, "uz", russianPhone), russianPhone.format(january), "Nothing better known yet");
+provideMonthNames(() => ["yan", "fev"]);
+assert.equal(writeDay(january, "uz", russianPhone), "23 yan 2027");
+assert.equal(writeDay(january, "ru", russianPhone), russianPhone.format(january), "A language it knows is left to it");
+assert.throws(() => writeDay(new Date("x"), "uz", russianPhone), RangeError, "A broken date fails as before");
 
 /* The server's time, as it wrote it: nothing worked out, nothing added. */
 

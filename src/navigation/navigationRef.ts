@@ -35,7 +35,7 @@ export function navigateToInternalRoute(route: InternalRoute): boolean {
   if (!navigationRef.isReady()) return false;
 
   const state = navigationRef.getRootState();
-  if (!state.routeNames.includes(route.screen)) return false;
+  if (!state?.routeNames.includes(route.screen)) return false;
 
   if (route.screen === "MainTabs") {
     // Known only once the tabs have rendered; before that the tab is assumed

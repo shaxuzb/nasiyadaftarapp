@@ -14,7 +14,7 @@ const lists = [
   ["src/modules/client-sms/components/SmsHistoryRow.tsx", /<Text numberOfLines=\{3\} style=\{styles\.name\}>/],
   // The report's debtor rows are tighter, with the amount beside the name:
   // two lines there, still never one.
-  ["src/screens/ReportsScreen.tsx", /<Text style=\{styles\.debtorName\} numberOfLines=\{2\}>\{item\.fullName\}<\/Text>/],
+  ["src/modules/reports/components/DebtorRow.tsx", /<Text style=\{styles\.debtorName\} numberOfLines=\{2\}>\{item\.fullName\}<\/Text>/],
 ];
 for (const [file, pattern] of lists) {
   assert.match(read(file), pattern, `${file}: a long name must wrap, not be cut to one line`);

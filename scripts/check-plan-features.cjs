@@ -108,7 +108,7 @@ const chip = screen.slice(
   screen.indexOf("function FeatureChip({"),
   screen.indexOf("const createStyles = (theme: AppTheme) =>"),
 );
-assert.match(chip, /<Ionicons\s+name=\{icon\}\s+size=\{15\}\s+color=\{iconColor \?\? theme\.textSecondary\}/);
+assert.match(chip, /<Ionicons\s+name=\{icon\}\s+size=\{19\}\s+color=\{iconColor \?\? theme\.paymentColor\}/);
 assert.doesNotMatch(chip, /name="checkmark"|featureStatus/, "No tick in front of a capability");
 
 /* 5. The plans screen opens on the plans. The large "current plan" card that

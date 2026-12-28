@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import React, {
   createContext,
   ReactNode,
@@ -26,6 +26,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../hooks/useTheme";
 import { radius, spacing, typography } from "../theme";
 import { getToastDismissDirection } from "./toastGesture";
+import { ms } from "../theme/scale";
 
 type ToastType = "success" | "error" | "info";
 type ToastIcon = React.ComponentProps<typeof Ionicons>["name"];
@@ -257,18 +258,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }>(() => {
     if (toast.type === "success") {
       return {
-        backgroundColor: theme.successColor,
+        backgroundColor: theme.paymentFill,
         icon: "checkmark-circle-outline",
       };
     }
     if (toast.type === "error") {
       return {
-        backgroundColor: theme.dangerColor,
+        backgroundColor: theme.dangerFill,
         icon: "alert-circle-outline",
       };
     }
     return {
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
       icon: "information-circle-outline",
     };
   }, [theme, toast.type]);
@@ -344,7 +345,7 @@ const styles = StyleSheet.create({
   toast: {
     width: "100%",
     maxWidth: 520,
-    minHeight: 52,
+    minHeight: ms(47),
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,

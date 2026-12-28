@@ -158,6 +158,15 @@ function dateOnly(value: unknown): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null;
 }
 
+/**
+ * When a debt or payment was made, as its history shows it. The changes
+ * carry only the day; written that same day, it has the time it was written.
+ * An earlier day has no time to show.
+ */
+export function withTimeOfDay(day: string, writtenAt: string | null): string {
+  return day.length === 10 && writtenAt?.startsWith(`${day}T`) ? writtenAt : day;
+}
+
 function parseTransaction(value: unknown): SyncedTransaction | null {
   const item = record(value);
   const id = positiveId(item.id);
@@ -173,7 +182,7 @@ function parseTransaction(value: unknown): SyncedTransaction | null {
     clientUuid: item.clientUuid,
     type,
     amount,
-    date: text(item.date),
+    date: withTimeOfDay(text(item.date), nullableText(item.createdDate)),
     note: text(item.note),
     dueDate: dateOnly(item.dueDate),
     createdAt: nullableText(item.createdDate),
@@ -190,6 +199,7 @@ export function parseChangesResponse(input: unknown): ChangesPage {
     clients: list(value.clients).flatMap((item) => parseClient(item) ?? []),
     transactions: list(value.transactions).flatMap((item) => parseTransaction(item) ?? []),
     deletedClientUuids: list(deleted.clients).filter(isUuid),
+    deletedTransactionUuids: list(deleted.transactions).filter(isUuid),
     cursor: nullableText(value.cursor),
     hasMore: value.hasMore === true,
   };

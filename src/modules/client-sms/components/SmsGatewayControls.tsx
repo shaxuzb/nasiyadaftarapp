@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "../../../hooks/useTheme";
 import { getLocalizedApiErrorMessage, useTranslation } from "../../../i18n";
 import { useToast } from "../../../context/ToastContext";
@@ -8,6 +8,7 @@ import { useConfirmDialog } from "../../../context/ConfirmDialogContext";
 import { useSmsDevices, useClaimSmsDevice, useDeleteSmsDevice, useSmsProvider } from "../hooks/useSmsDevices";
 import { SmsGatewayQrScanner } from "./SmsGatewayQrScanner";
 import { SmsDeviceShops } from "./SmsDeviceShops";
+import { ms } from "../../../theme/scale";
 
 /** Embedded in "O'z telefonim"; intentionally NOT a separate device card. */
 export function SmsGatewayControls({ onConnected }: { onConnected?: () => Promise<void> | void }) {
@@ -120,7 +121,7 @@ export function SmsGatewayControls({ onConnected }: { onConnected?: () => Promis
               ))}
               <SmsDeviceShops device={device} />
               <Pressable accessibilityRole="button" disabled={busy} onPress={() => void disconnect(device.deviceCode)}
-                style={[styles.disconnect, { backgroundColor: theme.dangerColor, opacity: busy ? 0.5 : 1 }]}>
+                style={[styles.disconnect, { backgroundColor: theme.dangerFill, opacity: busy ? 0.5 : 1 }]}>
                 {remove.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.disconnectText}>{t("smsSettings.deviceRemove")}</Text>}
               </Pressable>
             </View>
@@ -143,7 +144,7 @@ export function SmsGatewayControls({ onConnected }: { onConnected?: () => Promis
             </Pressable>
           </View>
           <Pressable accessibilityRole="button" disabled={busy || !code.trim()} onPress={() => void connect()}
-            style={[styles.connect, { backgroundColor: theme.primary, opacity: busy || !code.trim() ? 0.45 : 1 }]}>
+            style={[styles.connect, { backgroundColor: theme.primaryFill, opacity: busy || !code.trim() ? 0.45 : 1 }]}>
             {claim.isPending ? <ActivityIndicator color="#FFFFFF" /> :
               <Text style={styles.connectText}>{t("smsSettings.deviceConnect")}</Text>}
           </Pressable>
@@ -157,24 +158,24 @@ export function SmsGatewayControls({ onConnected }: { onConnected?: () => Promis
 }
 
 const styles = StyleSheet.create({
-  root: { gap: 12 },
-  devices: { borderTopWidth: 1, paddingTop: 12, gap: 12 },
-  device: { gap: 8 },
-  deviceHeading: { flexDirection: "row", alignItems: "center", gap: 10 },
-  deviceName: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontSize: 14, fontWeight: "700" },
-  meta: { fontSize: 12 },
-  simQuota: { borderRadius: 11, padding: 11, gap: 4 },
-  simName: { fontSize: 12, fontWeight: "700" },
-  remaining: { fontSize: 13, fontWeight: "800" },
-  disconnect: { minHeight: 48, justifyContent: "center", alignItems: "center", borderRadius: 12, marginTop: 8 },
-  disconnectText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
-  form: { gap: 10, paddingTop: 4 },
-  label: { fontSize: 12, fontWeight: "600" },
-  inputShell: { minHeight: 48, flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: 12 },
-  input: { flex: 1, minWidth: 0, paddingHorizontal: 12, minHeight: 46, fontSize: 14 },
-  scanIcon: { width: 48, height: 46, alignItems: "center", justifyContent: "center" },
-  connect: { minHeight: 46, alignItems: "center", justifyContent: "center", borderRadius: 12 },
-  connectText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
-  retry: { gap: 6, minHeight: 44, justifyContent: "center" },
+  root: { gap: ms(11) },
+  devices: { borderTopWidth: 1, paddingTop: ms(11), gap: ms(11) },
+  device: { gap: ms(7) },
+  deviceHeading: { flexDirection: "row", alignItems: "center", gap: ms(9) },
+  deviceName: { flex: 1, minWidth: 0, gap: ms(2) },
+  name: { fontSize: ms(14), fontWeight: "700" },
+  meta: { fontSize: ms(12) },
+  simQuota: { borderRadius: ms(11), padding: ms(10), gap: ms(4) },
+  simName: { fontSize: ms(12), fontWeight: "700" },
+  remaining: { fontSize: ms(13), fontWeight: "800" },
+  disconnect: { minHeight: ms(43), justifyContent: "center", alignItems: "center", borderRadius: ms(12), marginTop: ms(7) },
+  disconnectText: { color: "#FFFFFF", fontWeight: "800", fontSize: ms(14) },
+  form: { gap: ms(9), paddingTop: ms(4) },
+  label: { fontSize: ms(12), fontWeight: "600" },
+  inputShell: { minHeight: ms(43), flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: ms(12) },
+  input: { flex: 1, minWidth: 0, paddingHorizontal: ms(11), minHeight: ms(42), fontSize: ms(14) },
+  scanIcon: { width: ms(45), height: ms(43), alignItems: "center", justifyContent: "center" },
+  connect: { minHeight: ms(42), alignItems: "center", justifyContent: "center", borderRadius: ms(12) },
+  connectText: { color: "#FFFFFF", fontSize: ms(14), fontWeight: "700" },
+  retry: { gap: ms(6), minHeight: ms(42), justifyContent: "center" },
 });

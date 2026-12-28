@@ -55,8 +55,6 @@ export async function loadOutbox(userId: number | null): Promise<void> {
   }
   try {
     const db = await getOfflineDatabase();
-    // Refused writes are let go (kept marked by earlier versions): never sent, never shown.
-    db?.delete(outbox).where(and(eq(outbox.userId, userId), eq(outbox.status, "rejected"))).run();
     const rows = db
       ? db.select().from(outbox).where(eq(outbox.userId, userId)).orderBy(asc(outbox.seq)).all()
       : [];
@@ -129,16 +127,47 @@ export async function getPendingOperations(userId: number): Promise<OutboxOperat
 }
 
 /**
- * The server's answers into the queue: every write it answered leaves it,
- * kept or refused alike. A refused one is let go quietly (the user's choice):
- * resending it would only be refused again, and it must not hold the queue.
+ * The server's answers into the queue. A write it kept leaves the queue. A
+ * write it refused stays, marked with the reason: it is not sent again (it
+ * would only be refused again, and must not hold the rest back), but it is
+ * never thrown away on its own. The user sees it and decides.
  */
 export async function applyPushPlanToOutbox(userId: number, plan: PushPlan): Promise<void> {
   const db = await getOfflineDatabase();
   if (!db) return;
-  const answered = [...plan.done, ...plan.rejected.map((item) => item.opId)];
-  if (answered.length) db.delete(outbox).where(inArray(outbox.opId, answered)).run();
-  if (__DEV__ && plan.rejected.length) console.warn("Offline writes refused by the server", plan.rejected);
+  db.transaction((tx) => {
+    if (plan.done.length) tx.delete(outbox).where(inArray(outbox.opId, plan.done)).run();
+    for (const item of plan.rejected) {
+      tx.update(outbox)
+        .set({ status: "rejected", errorCode: item.code, errorMessage: item.message || null })
+        .where(eq(outbox.opId, item.opId))
+        .run();
+    }
+  });
+  await loadOutbox(userId);
+}
+
+/**
+ * The user lets a refused write go (after being asked). Only a refused one:
+ * a write still waiting to be sent is never removed from here.
+ */
+export async function dismissRejectedOperation(userId: number, opId: string): Promise<void> {
+  const db = await getOfflineDatabase();
+  if (!db) return;
+  db.delete(outbox)
+    .where(and(eq(outbox.opId, opId), eq(outbox.userId, userId), eq(outbox.status, "rejected")))
+    .run();
+  await loadOutbox(userId);
+}
+
+/** A refused write sent once more (its cause fixed: the plan renewed, access given back). */
+export async function retryRejectedOperation(userId: number, opId: string): Promise<void> {
+  const db = await getOfflineDatabase();
+  if (!db) return;
+  db.update(outbox)
+    .set({ status: "pending", errorCode: null, errorMessage: null })
+    .where(and(eq(outbox.opId, opId), eq(outbox.userId, userId), eq(outbox.status, "rejected")))
+    .run();
   await loadOutbox(userId);
 }
 

@@ -1,6 +1,6 @@
 import React, { memo, useMemo } from "react";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useNetworkStatus } from "../../../core/network/NetworkProvider";
 import { useTheme } from "../../../hooks/useTheme";
@@ -8,6 +8,7 @@ import { useTranslation } from "../../../i18n";
 import { radius } from "../../../theme";
 import type { AppTheme } from "../../../types";
 import { useIsServerDown } from "../state/serverStatus";
+import { ms } from "../../../theme/scale";
 
 /**
  * Offline mode: the phone is online and the server is down. Writes are kept
@@ -61,19 +62,19 @@ const createStyles = (theme: AppTheme) =>
     label: {
       alignSelf: "flex-start",
       maxWidth: "100%",
-      minHeight: 28,
+      minHeight: ms(28),
       flexDirection: "row",
       alignItems: "center",
-      gap: 5,
-      paddingHorizontal: 10,
+      gap: ms(5),
+      paddingHorizontal: ms(9),
       borderRadius: radius.full,
       borderWidth: 1,
     },
     labelText: {
       flexShrink: 1,
       color: theme.text,
-      fontSize: 12,
-      lineHeight: 16,
+      fontSize: ms(12),
+      lineHeight: ms(16),
       fontWeight: "700",
     },
   });

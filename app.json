@@ -2,16 +2,17 @@
   "expo": {
     "name": "Qarz Daftar",
     "slug": "NasiyaDaftari",
-    "version": "1.1.10",
+    "version": "1.2.1",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/icon-newyear.png",
     "userInterfaceStyle": "automatic",
     "splash": {
-      "image": "./assets/icon.png",
+      "image": "./assets/splash-newyear.png",
       "resizeMode": "contain",
       "backgroundColor": "#092A59"
     },
     "ios": {
+      "icon": "./assets/app-icons/ios/newyear.png",
       "supportsTablet": true,
       "usesAppleSignIn": true,
       "bundleIdentifier": "com.rbsx.nasiyadaftarapp",
@@ -25,12 +26,12 @@
         "NSContactsUsageDescription": "Mijozni kontaktlardan tez qo'shish uchun kontaktlarga ruxsat bering.",
         "NSFaceIDUsageDescription": "Qarz Daftar hisobingizni himoyalash uchun Face ID’dan foydalanadi."
       },
-      "buildNumber": "22"
+      "buildNumber": "24"
     },
     "android": {
-      "versionCode": 22,
+      "versionCode": 27,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
+        "foregroundImage": "./assets/icon-newyear.png",
         "backgroundColor": "#092A59"
       },
       "predictiveBackGestureEnabled": false,
@@ -38,7 +39,9 @@
       "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.READ_CONTACTS",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },
     "web": {
@@ -84,6 +87,7 @@
       ],
       "expo-sharing",
       "./plugins/with-android-notification-icon",
+      "./plugins/with-app-icons",
       [
         "@react-native-firebase/app",
         {
@@ -97,6 +101,18 @@
         "expo-sqlite",
         {
           "useSQLCipher": true
+        }
+      ],
+      [
+        "react-native-audio-api",
+        {
+          "iosBackgroundMode": false,
+          "iosMicrophonePermission": "AI yordamchiga ovoz bilan qarz yozish va savol berish uchun mikrofonga ruxsat bering.",
+          "androidPermissions": [
+            "android.permission.RECORD_AUDIO",
+            "android.permission.MODIFY_AUDIO_SETTINGS"
+          ],
+          "androidForegroundService": false
         }
       ]
     ],

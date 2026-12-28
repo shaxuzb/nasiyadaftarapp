@@ -9,6 +9,7 @@ import type { AppTheme } from "../../../types";
 import { normalizeOrganizationRole } from "../../organization/utils/organizationRole";
 import { useToggleSmsDeviceOrganization } from "../hooks/useSmsDevices";
 import type { SmsDevice } from "../types/devices";
+import { ms } from "../../../theme/scale";
 
 /**
  * Under a connected phone: the owner's shops, each with a switch, so one
@@ -68,7 +69,7 @@ export function SmsDeviceShops({ device }: { device: SmsDevice }) {
                 value={Boolean(link) || isCurrent}
                 disabled={isCurrent || pendingId !== null}
                 onValueChange={(on) => onToggle(shop.id, on)}
-                trackColor={{ true: theme.primary, false: theme.border }}
+                trackColor={{ true: theme.primaryFill, false: theme.border }}
                 thumbColor="#FFFFFF"
               />
             )}
@@ -85,15 +86,15 @@ export function SmsDeviceShops({ device }: { device: SmsDevice }) {
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     block: {
-      gap: 4,
-      paddingTop: 10,
-      marginTop: 4,
+      gap: ms(4),
+      paddingTop: ms(9),
+      marginTop: ms(4),
       borderTopWidth: 1,
       borderTopColor: theme.border,
     },
-    title: { color: theme.textSecondary, fontSize: 13, fontWeight: "700", marginBottom: 2 },
-    row: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
-    name: { flex: 1, color: theme.text, fontSize: 14, fontWeight: "600" },
+    title: { color: theme.textSecondary, fontSize: ms(13), fontWeight: "700", marginBottom: ms(2) },
+    row: { minHeight: ms(42), flexDirection: "row", alignItems: "center", gap: ms(9) },
+    name: { flex: 1, color: theme.text, fontSize: ms(14), fontWeight: "600" },
     primary: { color: theme.textMuted, fontWeight: "400" },
-    hint: { color: theme.textMuted, fontSize: 12, lineHeight: 16, marginTop: 2 },
+    hint: { color: theme.textMuted, fontSize: ms(12), lineHeight: ms(16), marginTop: ms(2) },
   });

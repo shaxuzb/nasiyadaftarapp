@@ -12,15 +12,16 @@ import {
   Platform,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { StatusBar } from "expo-status-bar";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { KeyboardAvoidingView, KeyboardController } from "react-native-keyboard-controller";
 
 import { AdminContactButton } from "../modules/support/components/AdminContactButton";
 import { AppleAuthButton } from "../components/AppleAuthButton";
 import { LanguageSelectorButton } from "../components/LanguageSelectorButton";
+import { Appear, PressableScale } from "../components/motion";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { ScreenContainer } from "../components/ScreenContainer";
 import { useAuth } from "../context/AuthContext";
@@ -44,7 +45,7 @@ import {
 } from "../modules/auth/utils/codeRequestCooldown";
 import { useTheme } from "../hooks/useTheme";
 import { APP_NAME } from "../constants";
-import { radius, spacing, typography } from "../theme";
+import { spacing, typography } from "../theme";
 import { PhoneNumberInput } from "../modules/phone/components/PhoneNumberInput";
 import {
   emptyPhone,
@@ -52,6 +53,7 @@ import {
   toE164,
   type PhoneValue,
 } from "../modules/phone/utils/phoneNumber";
+import { ms } from "../theme/scale";
 
 interface Props {
   onGoToVerify: (params: {
@@ -198,31 +200,43 @@ export function PhoneAuthScreen({ onGoToVerify }: Props) {
   return (
     <ScreenContainer
       padded={false}
+      safeAreaColor={theme.hero}
+      bounces={false}
+      overScrollMode="never"
       style={styles.screenInner}
       contentContainerStyle={styles.scrollContent}
     >
-      <KeyboardAvoidingView style={styles.keyboardWrap} behavior="padding">
-        <View style={styles.wrapper}>
+      <StatusBar style="light" />
+      <KeyboardAvoidingView
+        style={[styles.keyboardWrap, { backgroundColor: theme.background }]}
+        behavior="padding"
+      >
+        <View style={[styles.hero, { backgroundColor: theme.hero }]}>
           <View style={styles.topBar}>
-            <LanguageSelectorButton />
+            <LanguageSelectorButton onHero />
           </View>
-
-          <View style={styles.headerWrap}>
-            <View
-              style={[styles.logoWrap, { backgroundColor: theme.primaryLight }]}
-            >
+          <Appear style={styles.headerWrap}>
+            <View style={styles.logoWrap}>
               <Image
-                source={require("../../assets/icon.png")}
+                source={require("../../assets/logo-mark.webp")}
                 style={styles.logo}
               />
             </View>
-            <Text style={[styles.title, { color: theme.text }]}>
-              {t("auth.login.title")}
+            <Text style={styles.title}>{APP_NAME}</Text>
+            <Text style={[styles.desc, { color: theme.heroText }]}>
+              {t("auth.tagline")}
             </Text>
-            <Text style={[styles.desc, { color: theme.textSecondary }]}> 
-              {t("auth.login.description", { appName: APP_NAME })}
-            </Text>
-          </View>
+          </Appear>
+        </View>
+
+        <View style={[styles.sheet, { backgroundColor: theme.background }]}>
+        <Appear order={2} style={styles.wrapper}>
+          <Text style={[styles.formTitle, { color: theme.text }]} accessibilityRole="header">
+            {t("auth.phoneHeading")}
+          </Text>
+          <Text style={[styles.formHint, { color: theme.textSecondary }]}>
+            {t("auth.phoneHint")}
+          </Text>
 
           <View style={styles.form}>
             {/* Signing in and signing up: Uzbek numbers only (+998). */}
@@ -270,13 +284,12 @@ export function PhoneAuthScreen({ onGoToVerify }: Props) {
             />
           ) : null}
 
-          <TouchableOpacity
-            activeOpacity={0.85}
+          <PressableScale
             style={[
               styles.googleBtn,
               {
                 borderColor: theme.border,
-                backgroundColor: theme.inputBackground,
+                backgroundColor: theme.surface,
                 opacity: googleLoading ? 0.7 : 1,
               },
             ]}
@@ -299,77 +312,75 @@ export function PhoneAuthScreen({ onGoToVerify }: Props) {
                 ? t("auth.login.googleSigningIn")
                 : t("auth.login.googleSignIn")}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
 
+          <View style={styles.spacer} />
           <AdminContactButton style={styles.adminContact} />
+        </Appear>
         </View>
       </KeyboardAvoidingView>
     </ScreenContainer>
   );
-}const styles = StyleSheet.create({
+}
+
+const styles = StyleSheet.create({
   screenInner: { flex: 1 },
-  scrollContent: {
-    flexGrow: 1,
+  scrollContent: { flexGrow: 1 },
+  keyboardWrap: { flex: 1 },
+  hero: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.xl,
+    // The sheet's rounded top lies over the last of it.
+    paddingBottom: ms(49),
   },
-  keyboardWrap: { flex: 1 },
-  wrapper: {
-    flex: 1,
-    justifyContent: "center",
-    width: "100%",
-    maxWidth: 520,
-    alignSelf: "center",
-  },
-  topBar: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    alignItems: "flex-end",
-  },
-  headerWrap: {
-    alignItems: "center",
-    marginBottom: spacing.lg,
-  },
+  topBar: { alignItems: "flex-end" },
+  headerWrap: { alignItems: "center", marginTop: spacing.xs },
   logoWrap: {
-    width: 88,
-    height: 88,
-    borderRadius: 28,
+    width: ms(83),
+    height: ms(83),
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.md,
   },
-  logo: { width: 62, height: 62, borderRadius: 20 },
-  title: { ...typography.displayMedium, textAlign: "center" },
-  desc: {
-    ...typography.bodyMedium,
-    maxWidth: 340,
-    textAlign: "center",
-    marginTop: spacing.xs,
+  logo: { width: ms(105), height: ms(105) },
+  title: { ...typography.displayMedium, marginTop: spacing.sm, color: "#FFFFFF", fontWeight: "800" },
+  desc: { ...typography.bodyMedium, marginTop: ms(2), fontSize: ms(16), lineHeight: ms(22) },
+  sheet: {
+    flex: 1,
+    marginTop: -ms(25),
+    paddingHorizontal: ms(18),
+    paddingTop: ms(26),
+    paddingBottom: spacing.lg,
+    borderTopLeftRadius: ms(28),
+    borderTopRightRadius: ms(28),
+    borderCurve: "continuous",
   },
-  form: { width: "100%" },
-  authAction: { minHeight: 50, marginTop: spacing.xs },
+  wrapper: { flex: 1, width: "100%", maxWidth: 520, alignSelf: "center" },
+  formTitle: { ...typography.headingLarge, fontSize: ms(24), fontWeight: "800" },
+  formHint: { ...typography.bodyMedium, marginTop: ms(4), fontSize: ms(15), lineHeight: ms(21) },
+  form: { width: "100%", marginTop: ms(18) },
+  authAction: { minHeight: ms(50), marginTop: spacing.xs },
   divider: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs,
+    marginTop: ms(18),
+    marginBottom: ms(11),
   },
   dividerLine: { flex: 1, height: 1 },
   dividerText: { ...typography.bodyMedium },
   googleBtn: {
     marginTop: spacing.sm,
-    minHeight: 52,
-    borderWidth: 1,
-    borderRadius: radius.md,
+    minHeight: ms(49),
+    borderWidth: 1.5,
+    borderRadius: ms(16),
+    borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
   },
-  providerLabel: { ...typography.label, fontWeight: "600" },
-  adminContact: { marginTop: spacing.lg },
+  providerLabel: { ...typography.label, fontSize: ms(16), lineHeight: ms(21), fontWeight: "700" },
+  spacer: { flex: 1 },
+  adminContact: { marginTop: spacing.md },
 });

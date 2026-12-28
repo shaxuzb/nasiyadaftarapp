@@ -33,6 +33,7 @@ import { PendingPaymentCheckoutError } from "../../modules/payments/utils/paymen
 import { radius, spacing, typography } from "../../theme";
 import type { AppTheme } from "../../types";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ms } from "../../theme/scale";
 
 const NO_PROVIDERS: readonly PaymentProvider[] = [];
 const NO_PERIODS: readonly SubscriptionPlanPeriod[] = [];
@@ -278,7 +279,7 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.md,
       backgroundColor: theme.surface,
     },
-    titleBlock: { alignItems: "center", gap: 2 },
+    titleBlock: { alignItems: "center", gap: ms(2) },
     productName: {
       ...typography.headingLarge,
       color: theme.text,
@@ -311,8 +312,8 @@ const createStyles = (theme: AppTheme) =>
       borderColor: theme.border,
     },
     price: {
-      fontSize: 28,
-      lineHeight: 34,
+      fontSize: ms(28),
+      lineHeight: ms(34),
       fontWeight: "800",
       color: theme.primary,
       fontVariant: ["tabular-nums"],
@@ -321,18 +322,18 @@ const createStyles = (theme: AppTheme) =>
       ...typography.bodySmall,
       color: theme.textSecondary,
       textAlign: "center",
-      lineHeight: 20,
+      lineHeight: ms(20),
     },
     // As tall as the title and tiles that take its place.
     methodsLoading: {
-      height: 76,
+      height: ms(71),
       alignItems: "center",
       justifyContent: "center",
     },
     primaryButton: {
-      minHeight: 50,
+      minHeight: ms(45),
       borderRadius: radius.md,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
@@ -345,7 +346,7 @@ const createStyles = (theme: AppTheme) =>
       fontWeight: "800",
     },
     secondaryButton: {
-      minHeight: 46,
+      minHeight: ms(42),
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: theme.border,

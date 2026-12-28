@@ -13,6 +13,7 @@ import {
   isPlayerInternalUrl,
   parsePlayerMessage,
 } from "../utils/videoLessons";
+import { ms } from "../../../theme/scale";
 
 /** No answer from the player in this long means it is not going to load. */
 const LOAD_TIMEOUT_MS = 15000;
@@ -147,9 +148,9 @@ const styles = StyleSheet.create({
   loadingBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    gap: ms(9),
+    paddingHorizontal: ms(14),
+    paddingVertical: ms(9),
     borderRadius: 999,
     backgroundColor: "rgba(0, 0, 0, 0.55)",
   },

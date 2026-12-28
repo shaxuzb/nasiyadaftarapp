@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../context/AuthContext";
 import { invalidateClientDomain } from "../../../core/query/clientInvalidation";
 import { getOrganizationQueryScope } from "../../../core/query/organizationScope";
-import { queryKeys } from "../../../core/query/queryKeys";
+import { queryKeys, type QueryScope } from "../../../core/query/queryKeys";
 import { getClientById, updateClient } from "../services/clientsService";
 import { getClientHistory } from "../../transactions/services/transactionsService";
 import type { ClientUpdateRequest, Customer } from "../types";
@@ -24,6 +24,30 @@ import {
   applyPendingToHistory,
   customerFromOperation,
 } from "../../offline/sync/pendingOverlay";
+
+/**
+ * A customer's debts and payments: the phone's copy first, the server's after,
+ * and the phone's again when the server is down. Shared so every screen asks
+ * for them the same way.
+ */
+export function useClientHistoryQuery(scope: QueryScope, id: number, enabled: boolean) {
+  // The history kept on the phone shows at once, and with the server down.
+  useSeedFromSaved(queryKeys.transactionHistory(scope, id), () => loadHistory(scope, id), enabled);
+  return useQuery({
+    queryKey: queryKeys.transactionHistory(scope, id),
+    queryFn: ({ signal }) =>
+      withSavedDataFallback({
+        serverDown: isServerDown(),
+        fetch: () => getClientHistory(id, signal),
+        save: (transactions) => saveHistory(scope, id, transactions),
+        load: () => loadHistory(scope, id),
+        onFresh: reportServerAnswered,
+        onSaved: reportSavedDataShown,
+      }),
+    enabled,
+    staleTime: 30_000,
+  });
+}
 
 /**
  * A customer and their history. `requestedId` may be a stand-in (negative)
@@ -71,22 +95,7 @@ export function useClientDetail(requestedId: number) {
     initialDataUpdatedAt: 0,
     staleTime: 30_000,
   });
-  // The history kept on the phone shows at once, and with the server down.
-  useSeedFromSaved(queryKeys.transactionHistory(scope, id), () => loadHistory(scope, id), enabled);
-  const history = useQuery({
-    queryKey: queryKeys.transactionHistory(scope, id),
-    queryFn: ({ signal }) =>
-      withSavedDataFallback({
-        serverDown: isServerDown(),
-        fetch: () => getClientHistory(id, signal),
-        save: (transactions) => saveHistory(scope, id, transactions),
-        load: () => loadHistory(scope, id),
-        onFresh: reportServerAnswered,
-        onSaved: reportSavedDataShown,
-      }),
-    enabled,
-    staleTime: 30_000,
-  });
+  const history = useClientHistoryQuery(scope, id, enabled);
   const update = useMutation({
     mutationFn: (payload: ClientUpdateRequest) => updateClient(id, payload),
     onSuccess: async (_, payload) => {

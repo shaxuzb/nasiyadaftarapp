@@ -18,7 +18,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   BottomSheetFooter,
   BottomSheetScrollView,
@@ -31,7 +31,6 @@ import { KeyboardController, KeyboardEvents } from "react-native-keyboard-contro
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { SheetRenderProps } from "../types";
-import { AndroidSheetKeyboardBridge } from "../AndroidSheetKeyboardBridge";
 import { useToast } from "../../context/ToastContext";
 import { useApp } from "../../context/AppContext";
 import { useAuth } from "../../context/AuthContext";
@@ -52,8 +51,13 @@ import { invalidateClientDomain } from "../../core/query/clientInvalidation";
 import { getOrganizationQueryScope } from "../../core/query/organizationScope";
 import { BlacklistBadge } from "../../modules/clients/components/BlacklistBadge";
 import { isCustomerBlacklisted } from "../../modules/clients/utils/blacklist";
+import { CustomerAiButton } from "../../modules/clients/components/CustomerAiButton";
 import { noteSuccessfulTransaction } from "../../modules/app-review/services/reviewPrompt";
 import { DueDateToggle } from "../../modules/transactions/components/DueDateField";
+import { TransactionVoiceAssist } from "../../modules/ai-assistant/components/TransactionVoiceAssist";
+import { withClient, type VoiceClient, type VoiceProposal } from "../../modules/ai-assistant/backend/aiContract";
+import { transactionFormFor } from "../../modules/ai-assistant/backend/openTransaction";
+import { getClientById } from "../../services/clientsApi";
 import type { DateOnly } from "../../utils/dateOnly";
 import { useTheme } from "../../hooks/useTheme";
 import { AppTheme, TransactionType } from "../../types";
@@ -61,6 +65,7 @@ import {
   getLocalizedApiErrorMessage,
   useTranslation,
 } from "../../i18n";
+import { ms } from "../../theme/scale";
 
 function getLocalDateOnly(): string {
   const now = new Date();
@@ -91,6 +96,12 @@ type FocusedField = "amount" | "note";
  * Every measurement lives in a ref: layouts and keyboard events re-render
  * nothing, and the scroll runs once per frame at most.
  */
+/** 409 BALANCE_CHANGED: a "paid off" payment whose balance moved; nothing was written. */
+function isBalanceChanged(error: unknown): boolean {
+  const response = (error as { response?: { status?: number; data?: { code?: unknown } } } | null)?.response;
+  return response?.status === 409 && String(response.data?.code ?? "").toUpperCase() === "BALANCE_CHANGED";
+}
+
 function useKeepFocusedFieldVisible(focused: FocusedField | null) {
   const scrollRef = useRef<BottomSheetScrollViewMethods>(null);
   const layout = useRef({
@@ -242,11 +253,15 @@ function useTransactionController({
   // When the debt is to be paid back by; null when not set. Sent with a debt
   // only: the server refuses it on a payment.
   const [dueDate, setDueDate] = useState<DateOnly | null>(null);
+  // What the AI assistant last heard for this form, if it was spoken.
+  const [heard, setHeard] = useState<VoiceProposal | null>(props.prefill?.voice ?? null);
+  // The balance the server has now, read again after it refused a payoff.
+  const [freshBalance, setFreshBalance] = useState<number | null>(null);
   const submitting = useRef(false);
   // Whole for the sum, to the cent for the other currencies.
   const parsedAmount = parseAmountInput(amount) ?? 0;
   const validAmount = parsedAmount > 0;
-  const currentBalance = props.currentBalance ?? customer?.currentBalance ?? 0;
+  const currentBalance = freshBalance ?? props.currentBalance ?? customer?.currentBalance ?? 0;
   const nextBalance =
     currentBalance +
     (validAmount ? (previewType === "debt" ? parsedAmount : -parsedAmount) : 0);
@@ -295,8 +310,14 @@ function useTransactionController({
         ...(type === "debt" && dueDate ? { dueDate } : {}),
       };
       // Made once and kept: the server never records the same write twice,
-      // whether this request is repeated or the write goes to the queue.
-      const uuid = Crypto.randomUUID();
+      // whether this request is repeated or the write goes to the queue. A
+      // spoken entry brings its own key from the assistant.
+      const uuid = heard?.idempotencyKey ?? Crypto.randomUUID();
+      // "Paid off what is left": still that amount, so the balance it was is checked.
+      const payoff =
+        type === "payment" && heard?.expectedBalance != null && heard.amount === parsedAmount
+          ? { expectedBalance: heard.expectedBalance }
+          : {};
       // A customer added offline that the server has since received: its real id.
       let customerId = props.customerId;
       if (customerId < 0) customerId = (await loadClientAlias(scope, customerId))?.serverId ?? customerId;
@@ -317,7 +338,7 @@ function useTransactionController({
         queued = true;
       } else {
         try {
-          await createClientTransaction(customerId, { ...request, uuid });
+          await createClientTransaction(customerId, { ...request, uuid, ...payoff });
         } catch (error) {
           if (!isUnreachableWrite(error)) throw error;
           await queue();
@@ -349,10 +370,26 @@ function useTransactionController({
       noteSuccessfulTransaction();
     } catch (error) {
       hapticError();
-      showToast(
-        getLocalizedApiErrorMessage(error, "transactions.saveError", t),
-        "error",
-      );
+      if (isBalanceChanged(error)) {
+        // Someone wrote to this customer meanwhile: nothing was saved. The form
+        // takes the new balance, and the user looks at it and saves again.
+        const left = await getClientById(props.customerId).then(
+          (client) => client.currentBalance ?? null,
+          () => null,
+        );
+        const renewed = left !== null && left > 0 ? left : null;
+        if (left !== null) setFreshBalance(left);
+        setHeard((current) =>
+          current ? { ...current, amount: renewed ?? current.amount, expectedBalance: renewed } : current,
+        );
+        void invalidateClientDomain(queryClient, scope, "transaction", props.customerId).catch(() => undefined);
+        showToast(t(renewed ? "ai.voice.balanceRenewed" : "ai.voice.balanceChanged"), "error");
+      } else {
+        showToast(
+          getLocalizedApiErrorMessage(error, "transactions.saveError", t),
+          "error",
+        );
+      }
       submitting.current = false;
       setSaving(null);
       setDismissLocked(false);
@@ -370,6 +407,10 @@ function useTransactionController({
     saving,
     previewType,
     setPreviewType,
+    heard,
+    setHeard,
+    freshBalance,
+    parsedAmount,
     validAmount,
     currentBalance,
     nextBalance,
@@ -391,6 +432,8 @@ const TransactionContext = createContext<ReturnType<
  * half empty above.
  */
 const FooterHeightContext = createContext(0);
+/** The footer's height from the last time the sheet was open. */
+let lastFooterHeight = 0;
 const SetFooterHeightContext = createContext<(height: number) => void>(() => undefined);
 
 function useTransaction() {
@@ -425,10 +468,13 @@ export function TransactionSheetProvider({
     };
   });
   useLayoutEffect(() => store.update(value), [store, value]);
-  const [footerHeight, setFooterHeight] = useState(0);
+  // Starts from the height measured last time: the footer is the same on
+  // every open, so the sheet is not laid out a second time as it slides up.
+  const [footerHeight, setFooterHeight] = useState(() => lastFooterHeight);
   // Rounded so sub-pixel relayouts do not resize the sheet back and forth.
   const reportFooterHeight = React.useCallback((height: number) => {
     const next = Math.ceil(height);
+    lastFooterHeight = next;
     setFooterHeight((current) => (current === next ? current : next));
   }, []);
   // Keep the footer component identity stable so press-in state updates cannot
@@ -511,7 +557,7 @@ function TransactionFooter(footerProps: BottomSheetFooterProps) {
               styles.action,
               {
                 backgroundColor:
-                  type === "debt" ? theme.dangerColor : theme.paymentColor,
+                  type === "debt" ? theme.debtFill : theme.paymentFill,
               },
               (!validAmount || !!saving || pressed) && styles.disabled,
             ]}
@@ -536,7 +582,7 @@ function TransactionFooter(footerProps: BottomSheetFooterProps) {
   );
 }
 
-export function TransactionSheet(_: SheetRenderProps<"transaction">) {
+export function TransactionSheet({ openSheet }: SheetRenderProps<"transaction">) {
   const theme = useTheme();
   const { t } = useTranslation();
   // The organization's currency: its sign, and whether cents can be typed.
@@ -568,6 +614,61 @@ export function TransactionSheet(_: SheetRenderProps<"transaction">) {
   const handleAmountFocus = React.useCallback(() => setFocused("amount"), []);
   const handleNoteFocus = React.useCallback(() => setFocused("note"), []);
   const handleFieldBlur = React.useCallback(() => setFocused(null), []);
+  // The amount field keeps its own text; filling it from outside (the AI
+  // assistant, or speaking here) remounts it with the new value.
+  const { prefill } = tx.props;
+  const [amountSeed, setAmountSeed] = useState(() => ({
+    key: 0,
+    value: prefill?.amount ? formatAmountInput(String(prefill.amount), money.allowsFraction) : "",
+  }));
+  // Spoken, but without an amount: the one field left to fill is pointed at.
+  const [spoken, setSpoken] = useState(prefill?.voice !== undefined);
+  const amountMissing = spoken && !tx.validAmount;
+  const { setAmount, setNote, setDueDate, setPreviewType, setHeard, heard: said, freshBalance } = tx;
+  const { getCustomerById } = useApp();
+  // Heard a little differently from how the customer is written down.
+  const checkClient =
+    prefill?.voice !== undefined && !!said?.nameUnsure && said.client.status === "matched" && said.client.client.id === tx.props.customerId;
+  const payoff = said?.expectedBalance != null && said.amount === said.expectedBalance && said.amount === tx.parsedAmount;
+  React.useEffect(() => {
+    if (!prefill) return;
+    if (prefill.amount) setAmount(formatAmountInput(String(prefill.amount), money.allowsFraction));
+    setNote(prefill.note);
+    setDueDate((prefill.dueDate as DateOnly | null) ?? null);
+    // Once, as the sheet opens: later edits are the user's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // A refused payoff: the amount becomes what is left now.
+  React.useEffect(() => {
+    if (freshBalance === null || freshBalance <= 0) return;
+    const value = formatAmountInput(String(freshBalance), money.allowsFraction);
+    setAmountSeed((current) => ({ key: current.key + 1, value }));
+    setAmount(value);
+  }, [freshBalance, money.allowsFraction, setAmount]);
+  /** The same entry for another customer, with what was typed here since. */
+  const changeClient = (client: VoiceClient, heard: VoiceProposal) => {
+    const typed = tx.validAmount && tx.parsedAmount !== heard.amount;
+    const entry = withClient(
+      { ...heard, amount: typed ? tx.parsedAmount : heard.amount, note: tx.note, dueDate: tx.dueDate },
+      client,
+    );
+    tx.closeSheet(() => openSheet("transaction", transactionFormFor(client, getCustomerById(client.id), entry)));
+  };
+  const fillFromVoice = React.useCallback(
+    (heard: VoiceProposal) => {
+      setSpoken(true);
+      setHeard(heard);
+      if (heard.amount) {
+        const value = formatAmountInput(String(heard.amount), money.allowsFraction);
+        setAmountSeed((current) => ({ key: current.key + 1, value }));
+        setAmount(value);
+      }
+      if (heard.note) setNote(heard.note);
+      if (heard.dueDate) setDueDate(heard.dueDate as DateOnly);
+      if (heard.type) setPreviewType(heard.type);
+    },
+    [money.allowsFraction, setAmount, setDueDate, setHeard, setNote, setPreviewType],
+  );
   return (
     <BottomSheetScrollView
       ref={keepVisible.scrollRef}
@@ -583,9 +684,17 @@ export function TransactionSheet(_: SheetRenderProps<"transaction">) {
       showsVerticalScrollIndicator={false}
       bounces={false}
     >
-      <AndroidSheetKeyboardBridge />
       <View style={styles.header}>
-        <Text style={styles.title}>{t("transactions.operation")}</Text>
+        <Text style={styles.title} numberOfLines={1}>{t("transactions.operation")}</Text>
+        {/* Beside the close button: the customer card below stays one row. */}
+        <CustomerAiButton
+          customerId={tx.props.customerId}
+          customerName={tx.name}
+          balance={tx.currentBalance}
+          blacklisted={tx.blacklisted}
+          disabled={!!tx.saving}
+          style={styles.headerAi}
+        />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("transactions.close")}
@@ -604,6 +713,12 @@ export function TransactionSheet(_: SheetRenderProps<"transaction">) {
           <Text style={styles.name} numberOfLines={2}>
             {tx.name}
           </Text>
+          {checkClient ? (
+            <View style={styles.check}>
+              <Ionicons name="alert-circle" size={14} color={theme.warningColor} />
+              <Text style={styles.checkText}>{t("ai.voice.checkClient")}</Text>
+            </View>
+          ) : null}
           {!!tx.phone && (
             <Text style={styles.phone} numberOfLines={1}>
               {tx.phone}
@@ -623,33 +738,60 @@ export function TransactionSheet(_: SheetRenderProps<"transaction">) {
             {money.formatBalance(tx.currentBalance)}
           </Text>
         </View>
-        {tx.props.onOpenProfile && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("transactions.customerProfile")}
-            disabled={!!tx.saving}
-            onPress={() => tx.closeSheet(tx.props.onOpenProfile)}
-            style={styles.profile}
-          >
-            <Ionicons name="person-outline" size={19} color={theme.primary} />
-            <Text style={styles.profileText}>{t("transactions.profile")}</Text>
-            <Ionicons name="chevron-forward" size={16} color={theme.primary} />
-          </Pressable>
-        )}
+          <View style={styles.side}>
+            {tx.props.onChangeCustomer ? (
+              <Pressable
+                accessibilityRole="button"
+                disabled={!!tx.saving}
+                onPress={() => tx.closeSheet(tx.props.onChangeCustomer)}
+                style={styles.profile}
+              >
+                <Ionicons name="swap-horizontal" size={18} color={theme.primary} />
+                <Text style={styles.profileText}>{t("ai.voice.change")}</Text>
+              </Pressable>
+            ) : null}
+            {tx.props.onOpenProfile && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("transactions.customerProfile")}
+                disabled={!!tx.saving}
+                onPress={() => tx.closeSheet(tx.props.onOpenProfile)}
+                style={styles.profile}
+              >
+                <Ionicons name="person-outline" size={19} color={theme.primary} />
+                <Text style={styles.profileText}>{t("transactions.profile")}</Text>
+                <Ionicons name="chevron-forward" size={16} color={theme.primary} />
+              </Pressable>
+            )}
+          </View>
         {tx.blacklisted ? (
           <BlacklistBadge style={styles.blacklistCorner} />
         ) : null}
       </View>
+      <TransactionVoiceAssist
+        customerId={tx.props.customerId}
+        customerName={tx.name}
+        amount={tx.parsedAmount}
+        initial={prefill?.voice}
+        disabled={!!tx.saving}
+        payoff={payoff}
+        onFill={fillFromVoice}
+        onChangeClient={changeClient}
+        closeSheet={tx.closeSheet}
+      />
       <Pressable
         onPress={() => amountRef.current?.focus()}
         onLayout={keepVisible.onAmountLayout}
-        style={[styles.amountField, focused === "amount" && styles.focused]}
+        style={[styles.amountField, amountMissing && styles.missing, focused === "amount" && styles.focused]}
       >
         <View style={styles.amountCopy}>
-          <Text style={styles.label}>{t("transactions.amount")}</Text>
+          <Text style={[styles.label, amountMissing && styles.missingLabel]}>
+            {t(amountMissing ? "ai.voice.fillAmount" : "transactions.amount")}
+          </Text>
           <TransactionAmountInput
+            key={amountSeed.key}
             inputRef={amountRef}
-            initialValue=""
+            initialValue={amountSeed.value}
             onValueChange={tx.setAmount}
             allowFraction={money.allowsFraction}
             editable={!tx.saving}
@@ -703,140 +845,156 @@ export function TransactionSheet(_: SheetRenderProps<"transaction">) {
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    content: { paddingHorizontal: 16, gap: 12 },
-    header: { flexDirection: "row", alignItems: "center" },
-    title: { flex: 1, color: theme.text, fontSize: 19, fontWeight: "800" },
+    content: { paddingHorizontal: ms(14), gap: ms(11) },
+    header: { flexDirection: "row", alignItems: "center", gap: ms(7) },
+    title: { flex: 1, color: theme.text, fontSize: ms(19), fontWeight: "800" },
     close: {
-      width: 44,
-      height: 40,
+      width: ms(41),
+      height: ms(38),
       alignItems: "center",
       justifyContent: "center",
-      marginRight: -8,
+      marginRight: -ms(7),
     },
     customer: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      padding: 12,
-      borderRadius: 14,
+      gap: ms(9),
+      padding: ms(11),
+      borderRadius: ms(14),
       backgroundColor: theme.inputBackground,
     },
     avatar: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
+      width: ms(49),
+      height: ms(49),
+      borderRadius: ms(26),
       backgroundColor: theme.primaryLight,
       alignItems: "center",
       justifyContent: "center",
     },
-    initials: { fontSize: 22, fontWeight: "800", color: theme.primary },
-    identity: { flex: 1, minWidth: 0, gap: 2 },
+    initials: { fontSize: ms(22), fontWeight: "800", color: theme.primary },
+    identity: { flex: 1, minWidth: 0, gap: ms(2) },
     // On the top edge, above the profile button and clear of the name.
     blacklistCorner: { position: "absolute", top: -5, right: 12 },
-    name: { fontSize: 16, fontWeight: "700", color: theme.text },
+    name: { fontSize: ms(16), fontWeight: "700", color: theme.text },
+    check: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: ms(4),
+      paddingHorizontal: ms(7),
+      paddingVertical: ms(2),
+      borderRadius: ms(9),
+      backgroundColor: theme.warningBg,
+    },
+    checkText: { flexShrink: 1, fontSize: ms(12), fontWeight: "700", color: theme.warningColor },
     phone: {
-      fontSize: 12,
+      fontSize: ms(12),
       color: theme.textSecondary,
       fontVariant: ["tabular-nums"],
     },
-    balance: { fontSize: 14, fontWeight: "800", fontVariant: ["tabular-nums"] },
+    balance: { fontSize: ms(14), fontWeight: "800", fontVariant: ["tabular-nums"] },
     profile: {
-      minHeight: 40,
-      paddingHorizontal: 8,
+      minHeight: ms(40),
+      paddingHorizontal: ms(7),
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      borderRadius: 9,
+      gap: ms(4),
+      borderRadius: ms(9),
       borderWidth: 1,
       borderColor: theme.primary,
       backgroundColor: theme.surface,
     },
-    profileText: { fontSize: 12, fontWeight: "700", color: theme.primary },
+    profileText: { fontSize: ms(12), fontWeight: "700", color: theme.primary },
+    // Profile and the AI summary, one under the other: the card stays one block.
+    side: { gap: ms(6), alignItems: "stretch" },
+    headerAi: { minHeight: ms(34), borderRadius: ms(17), paddingRight: ms(9) },
     amountField: {
-      minHeight: 64,
+      minHeight: ms(58),
       flexDirection: "row",
       alignItems: "center",
       borderWidth: 1,
       borderColor: theme.border,
-      borderRadius: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 7,
+      borderRadius: ms(12),
+      paddingHorizontal: ms(11),
+      paddingVertical: ms(6),
     },
     amountCopy: { flex: 1 },
-    label: { fontSize: 11, lineHeight: 16, color: theme.textMuted },
+    label: { fontSize: ms(12), lineHeight: ms(16), color: theme.textMuted },
     amountInput: {
-      minHeight: 30,
+      minHeight: ms(30),
       color: theme.text,
       paddingVertical: 0,
       paddingHorizontal: 0,
-      fontSize: 21,
+      fontSize: ms(21),
       fontWeight: "600",
       fontVariant: ["tabular-nums"],
     },
     currency: {
-      paddingLeft: 14,
+      paddingLeft: ms(12),
       borderLeftWidth: 1,
       borderLeftColor: theme.border,
       color: theme.textMuted,
-      fontSize: 16,
+      fontSize: ms(16),
       fontWeight: "600",
     },
     noteField: {
       borderWidth: 1,
       borderColor: theme.border,
-      borderRadius: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 7,
+      borderRadius: ms(12),
+      paddingHorizontal: ms(11),
+      paddingVertical: ms(6),
     },
     noteLabelRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      gap: 8,
-      marginBottom: 2,
+      gap: ms(7),
+      marginBottom: ms(2),
     },
     noteInput: {
-      minHeight: 34,
+      minHeight: ms(34),
       maxHeight: 90,
       textAlignVertical: "top",
       color: theme.text,
-      fontSize: 15,
+      fontSize: ms(15),
       padding: 0,
     },
+    missing: { borderWidth: 2, borderColor: theme.warningColor },
+    missingLabel: { color: theme.text, fontWeight: "700" },
     focused: { borderColor: theme.primary },
     preview: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
-      paddingHorizontal: 2,
+      gap: ms(7),
+      paddingHorizontal: ms(2),
     },
-    previewLabel: { flex: 1, color: theme.textSecondary, fontSize: 12 },
+    previewLabel: { flex: 1, color: theme.textSecondary, fontSize: ms(12) },
     nextBalance: {
       maxWidth: "55%",
-      fontSize: 15,
+      fontSize: ms(15),
       fontWeight: "800",
       fontVariant: ["tabular-nums"],
     },
     footer: {
-      gap: 8,
-      paddingHorizontal: 12,
-      paddingTop: 8,
-      paddingBottom: 8,
+      gap: ms(7),
+      paddingHorizontal: ms(11),
+      paddingTop: ms(7),
+      paddingBottom: ms(7),
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.border,
       backgroundColor: theme.surface,
     },
-    actions: { flexDirection: "row", gap: 10 },
+    actions: { flexDirection: "row", gap: ms(9) },
     action: {
       flex: 1,
-      minHeight: 46,
+      minHeight: ms(42),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
-      borderRadius: 12,
-      paddingHorizontal: 8,
+      gap: ms(6),
+      borderRadius: ms(12),
+      paddingHorizontal: ms(7),
     },
-    actionText: { fontSize: 13, fontWeight: "700", color: "#FFFFFF" },
+    actionText: { fontSize: ms(13), fontWeight: "700", color: "#FFFFFF" },
     disabled: { opacity: 0.55 },
   });

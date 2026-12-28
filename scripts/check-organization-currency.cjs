@@ -21,7 +21,7 @@ for (const file of [
   assert.match(source, /useMoney\(\)/, `${file}: amounts in the organization's currency`);
   assert.doesNotMatch(source, /formatLocalizedCurrency\([^)]*, locale\)|formatLocalizedDisplayedBalance\([^)]*, locale\)/, `${file}: no amount left in so'm`);
 }
-assert.match(read("src/screens/ReportsScreen.tsx"), /formatLocalizedCurrency\(item\.balance, locale, currencyCode\)/);
+assert.match(read("src/modules/reports/components/DebtorRow.tsx"), /formatLocalizedCurrency\(item\.balance, locale, currencyCode\)/);
 assert.doesNotMatch(read("src/utils/index.ts"), /so'm/, "No amount helper with so'm written into it");
 
 /* Plans and SMS packages: always so'm (the default). */

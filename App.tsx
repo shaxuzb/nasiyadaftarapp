@@ -24,6 +24,7 @@ import { OfferAcceptanceGate } from "./src/modules/offer/components/OfferAccepta
 import { PaymentRecoveryGate } from "./src/modules/payments/components/PaymentRecoveryGate";
 import { AppSetupProvider } from "./src/modules/setup/context/AppSetupContext";
 import { OfflineSyncController } from "./src/modules/offline/components/OfflineSyncController";
+import { RealtimeController } from "./src/modules/realtime/RealtimeController";
 import { ServerHealthMonitor } from "./src/modules/offline/components/ServerHealthMonitor";
 import { ConnectionNoticeModal } from "./src/modules/offline/components/ConnectionNoticeModal";
 import { QuickMenuDrawer } from "./src/components/QuickMenuDrawer";
@@ -68,6 +69,7 @@ function ThemedApp() {
                                       <PaymentRecoveryGate enabled={true} />
                                       <ServerHealthMonitor />
                                       <OfflineSyncController />
+                                      <RealtimeController />
                                       <ConnectionNoticeModal />
                                       <StatusBar
                                         style={

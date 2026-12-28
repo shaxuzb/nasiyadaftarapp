@@ -1,12 +1,13 @@
 import React, { memo, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useTheme } from "../../../hooks/useTheme";
 import { useTranslation } from "../../../i18n";
 import { radius, spacing, typography } from "../../../theme";
 import type { AppTheme } from "../../../types";
 import { useLegalDocument } from "../../legal/LegalDocumentProvider";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   checked: boolean;
@@ -95,7 +96,7 @@ const createStyles = (theme: AppTheme) =>
       flexDirection: "row",
       alignItems: "flex-start",
       gap: spacing.sm,
-      minHeight: 44,
+      minHeight: ms(42),
       paddingVertical: spacing.xs,
     },
     box: {
@@ -110,7 +111,7 @@ const createStyles = (theme: AppTheme) =>
     },
     boxChecked: {
       borderColor: theme.primary,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
     },
     boxError: { borderColor: theme.dangerColor },
     // The first line of text sits level with the middle of the box.

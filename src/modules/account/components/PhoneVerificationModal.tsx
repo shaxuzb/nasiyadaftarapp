@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import { Keyboard, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { KeyboardAwareScrollView, KeyboardController } from "react-native-keyboard-controller";
 
 import { OtpInput, OtpInputHandle } from "../../../components/OtpInput";
@@ -33,6 +33,7 @@ import {
 } from "../../auth/utils/codeRequestCooldown";
 import { useTranslation } from "../../../i18n";
 import { getLocalizedApiErrorMessage } from "../../../i18n/apiErrors";
+import { ms } from "../../../theme/scale";
 
 // What the user was doing when verification was asked for, so the modal can
 // say why it opened. Without one it shows the general explanation.
@@ -296,69 +297,69 @@ const createStyles = (theme: AppTheme) =>
       flexGrow: 1,
       alignItems: "center",
       justifyContent: "center",
-      padding: 20,
+      padding: ms(18),
       backgroundColor: "rgba(7, 20, 38, 0.56)",
     },
     card: {
       width: "100%",
       maxWidth: 440,
-      gap: 12,
-      padding: 20,
+      gap: ms(11),
+      padding: ms(18),
       backgroundColor: theme.surface,
-      borderRadius: 22,
+      borderRadius: ms(22),
       borderCurve: "continuous",
       boxShadow: theme.cardShadow,
     },
     iconWrap: {
-      width: 56,
-      height: 56,
+      width: ms(53),
+      height: ms(53),
       alignItems: "center",
       justifyContent: "center",
       alignSelf: "center",
-      borderRadius: 28,
+      borderRadius: ms(28),
       backgroundColor: theme.primaryLight,
     },
     title: {
       color: theme.text,
-      fontSize: 20,
-      lineHeight: 26,
+      fontSize: ms(20),
+      lineHeight: ms(26),
       fontWeight: "800",
       textAlign: "center",
     },
     description: {
       color: theme.textSecondary,
-      fontSize: 13,
-      lineHeight: 19,
+      fontSize: ms(13),
+      lineHeight: ms(19),
       textAlign: "center",
     },
-    codeSection: { gap: 8 },
+    codeSection: { gap: ms(7) },
     codeLabel: {
       color: theme.textSecondary,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: ms(13),
+      lineHeight: ms(18),
       fontWeight: "700",
     },
-    errorText: { color: theme.dangerColor, fontSize: 12, lineHeight: 17 },
+    errorText: { color: theme.dangerColor, fontSize: ms(12), lineHeight: ms(17) },
     changePhoneButton: {
-      minHeight: 36,
+      minHeight: ms(36),
       justifyContent: "center",
       alignItems: "center",
     },
     changePhoneText: {
       color: theme.primary,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: ms(13),
+      lineHeight: ms(18),
       fontWeight: "700",
     },
     laterButton: {
-      minHeight: 40,
+      minHeight: ms(40),
       alignItems: "center",
       justifyContent: "center",
     },
     laterText: {
       color: theme.textMuted,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: ms(13),
+      lineHeight: ms(18),
       fontWeight: "700",
     },
   });

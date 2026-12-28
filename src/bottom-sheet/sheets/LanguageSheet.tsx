@@ -5,7 +5,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { BottomSheetView } from "@gorhom/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -17,6 +17,7 @@ import type { Locale } from "../../i18n";
 import { flagOf } from "../../modules/phone/utils/phoneNumber";
 import { SETUP_LANGUAGES } from "../../modules/setup/data/setupOptions";
 import type { SheetRenderProps } from "../types";
+import { ms } from "../../theme/scale";
 
 /**
  * The same languages as on first launch, with their flags: the translated
@@ -137,11 +138,11 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.sm,
     },
     iconWrap: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 14,
+      borderRadius: ms(14),
       backgroundColor: theme.primaryLight,
     },
     title: {
@@ -149,22 +150,22 @@ const createStyles = (theme: AppTheme) =>
       color: theme.text,
     },
     closeButton: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },
-    options: { gap: 6 },
+    options: { gap: ms(6) },
     // Compact enough for all eight on a small phone, without scrolling.
     option: {
-      minHeight: 54,
+      minHeight: ms(49),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 6,
+      paddingVertical: ms(6),
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: theme.border,
@@ -176,15 +177,15 @@ const createStyles = (theme: AppTheme) =>
     },
     optionDisabled: { opacity: 0.55 },
     flagWrap: {
-      width: 38,
-      height: 38,
+      width: ms(36),
+      height: ms(36),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },
-    flag: { fontSize: 22, lineHeight: 28 },
-    optionCopy: { flex: 1, minWidth: 0, gap: 1 },
+    flag: { fontSize: ms(22), lineHeight: ms(28) },
+    optionCopy: { flex: 1, minWidth: 0, gap: ms(1) },
     optionLabel: {
       ...typography.bodyMedium,
       color: theme.text,
@@ -195,16 +196,16 @@ const createStyles = (theme: AppTheme) =>
     soonBadge: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 9,
-      paddingVertical: 4,
+      gap: ms(4),
+      paddingHorizontal: ms(8),
+      paddingVertical: ms(4),
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },
     soonText: { ...typography.caption, color: theme.textSecondary, fontWeight: "700" },
     unselectedMark: {
-      width: 22,
-      height: 22,
+      width: ms(22),
+      height: ms(22),
       borderRadius: radius.full,
       borderWidth: 1.5,
       borderColor: theme.border,

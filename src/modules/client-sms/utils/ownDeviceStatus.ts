@@ -12,6 +12,18 @@ export type OwnDeviceStatus =
   | { kind: "limitReached"; online: boolean | null }
   | { kind: "ready"; remainingToday: number | null; online: boolean | null };
 
+/** How many more numbers may get an SMS now: null when there is no limit, or none is known. */
+export function getSmsSendLimit(
+  devices: readonly SmsDevice[] | undefined,
+  sendsFromOwnPhone: boolean,
+  packageRemaining: number | null | undefined,
+): number | null {
+  if (!sendsFromOwnPhone) return packageRemaining ?? null;
+  const status = getOwnDeviceStatus(devices);
+  if (status.kind === "limitReached") return 0;
+  return status.kind === "ready" ? status.remainingToday : null;
+}
+
 export function getOwnDeviceStatus(devices: readonly SmsDevice[] | undefined): OwnDeviceStatus {
   // The settings screen manages one phone, the first; so does this.
   const device = devices?.[0];

@@ -1,16 +1,18 @@
+import { ms } from "./scale";
+
 export const spacing = {
   xs:  4,
-  sm:  8,
-  md:  16,
-  lg:  24,
-  xl:  32,
-  xxl: 48,
+  sm:  ms(8),
+  md:  ms(14),
+  lg:  ms(20),
+  xl:  ms(28),
+  xxl: ms(42),
 };
 
 export const radius = {
-  sm:   8,
-  md:   12,
-  lg:   16,
-  xl:   24,
+  sm:   ms(8),
+  md:   ms(14),
+  lg:   ms(18),
+  xl:   ms(24),
   full: 999,
 };

@@ -1,8 +1,9 @@
 import React, { memo, useCallback, useMemo } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { PressableScale } from "../../../components/motion";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { SearchBar } from "../../../components/SearchBar";
 import { useTheme } from "../../../hooks/useTheme";
@@ -11,6 +12,7 @@ import { radius, spacing, typography } from "../../../theme";
 import type { AppTheme } from "../../../types";
 import { flagOf } from "../../phone/utils/phoneNumber";
 import { CurrencyCodeBadge } from "../../currency/components/CurrencyCodeBadge";
+import { ms } from "../../../theme/scale";
 
 export interface SetupChoice {
   key: string;
@@ -186,7 +188,8 @@ const ChoiceRow = memo(function ChoiceRow({
   styles: ReturnType<typeof createStyles>;
 }) {
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.985}
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled: choice.disabled }}
       accessibilityLabel={[choice.title, choice.subtitle, choice.disabled ? soonLabel : null]
@@ -194,11 +197,10 @@ const ChoiceRow = memo(function ChoiceRow({
         .join(", ")}
       disabled={choice.disabled}
       onPress={() => onSelect(choice.key)}
-      style={({ pressed }) => [
+      style={[
         styles.row,
         selected && styles.rowSelected,
         choice.disabled && styles.rowDisabled,
-        pressed && styles.pressed,
       ]}
     >
       {choice.code ? (
@@ -231,7 +233,7 @@ const ChoiceRow = memo(function ChoiceRow({
           </View>
         </>
       )}
-    </Pressable>
+    </PressableScale>
   );
 });
 
@@ -253,30 +255,32 @@ const createStyles = (theme: AppTheme) =>
       marginBottom: spacing.lg,
     },
     backButton: {
-      width: 40,
-      height: 40,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: radius.full,
+      borderRadius: ms(14),
     },
-    progress: { flex: 1, flexDirection: "row", gap: 6 },
+    progress: { flex: 1, flexDirection: "row", gap: ms(6) },
     progressBar: {
       flex: 1,
       height: 4,
       borderRadius: 2,
       backgroundColor: theme.border,
     },
-    progressBarDone: { backgroundColor: theme.primary },
+    progressBarDone: { backgroundColor: theme.primaryFill },
     stepText: {
       ...typography.caption,
       color: theme.textSecondary,
       fontWeight: "700",
-      minWidth: 40,
+      minWidth: ms(38),
       textAlign: "right",
     },
-    title: { ...typography.displayMedium, color: theme.text },
+    title: { ...typography.displayMedium, color: theme.text, fontWeight: "800" },
     subtitle: {
       ...typography.bodyMedium,
+      fontSize: ms(16),
+      lineHeight: ms(22),
       color: theme.textSecondary,
       marginTop: spacing.xs,
     },
@@ -284,12 +288,12 @@ const createStyles = (theme: AppTheme) =>
     list: { flex: 1 },
     listContent: { gap: spacing.sm, paddingVertical: spacing.sm },
     row: {
-      minHeight: 64,
+      minHeight: ms(58),
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
+      gap: ms(11),
+      paddingHorizontal: ms(12),
+      paddingVertical: ms(9),
       borderRadius: radius.lg,
       borderWidth: 1,
       borderColor: theme.border,
@@ -303,40 +307,40 @@ const createStyles = (theme: AppTheme) =>
     rowDisabled: { opacity: 0.55 },
     pressed: { opacity: 0.75 },
     flagWrap: {
-      width: 42,
-      height: 42,
+      width: ms(39),
+      height: ms(39),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },
-    flag: { fontSize: 24, lineHeight: 30 },
-    copy: { flex: 1, minWidth: 0, gap: 2 },
-    rowTitle: { ...typography.bodyMedium, color: theme.text, fontWeight: "700" },
+    flag: { fontSize: ms(24), lineHeight: ms(30) },
+    copy: { flex: 1, minWidth: 0, gap: ms(2) },
+    rowTitle: { ...typography.bodyMedium, fontSize: ms(16), lineHeight: ms(21), color: theme.text, fontWeight: "700" },
     rowTitleSelected: { color: theme.primary },
-    rowSubtitle: { ...typography.caption, color: theme.textSecondary },
+    rowSubtitle: { ...typography.caption, fontSize: ms(14), lineHeight: ms(19), color: theme.textSecondary },
     trailing: {
       ...typography.bodyMedium,
       color: theme.textSecondary,
       fontWeight: "600",
-      marginRight: 4,
+      marginRight: ms(4),
     },
     radio: {
-      width: 22,
-      height: 22,
+      width: ms(22),
+      height: ms(22),
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.full,
       borderWidth: 1.5,
       borderColor: theme.border,
     },
-    radioSelected: { borderColor: theme.primary, backgroundColor: theme.primary },
+    radioSelected: { borderColor: theme.primary, backgroundColor: theme.primaryFill },
     soonBadge: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 9,
-      paddingVertical: 4,
+      gap: ms(4),
+      paddingHorizontal: ms(8),
+      paddingVertical: ms(4),
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },

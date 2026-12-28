@@ -6,8 +6,14 @@ import {
 } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { Ionicons } from "@expo/vector-icons";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useDerivedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSheetFrameStyle } from "../hooks/useSheetFrameStyle";
 import { useTheme } from "../hooks/useTheme";
@@ -41,6 +47,7 @@ import { PaymentHistoryScreen } from "../screens/PaymentHistoryScreen";
 import { NotificationsScreen } from "../screens/NotificationsScreen";
 import { NotificationSettingsScreen } from "../screens/NotificationSettingsScreen";
 import { VideoLessonsScreen } from "../screens/VideoLessonsScreen";
+import { WebAppScreen } from "../screens/WebAppScreen";
 
 import {
   AuthStackParamList,
@@ -69,6 +76,8 @@ import {
 import { shouldMountMainNavigator } from "./appNavigatorState";
 import { guardServerRoutes } from "./serverRouteGuard";
 import { useRegionalProductCapabilities } from "../hooks/useRegionalProductCapabilities";
+import { AiAssistantFab } from "../modules/ai-assistant/components/AiAssistantFab";
+import { ms } from "../theme/scale";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -106,14 +115,24 @@ const TabIcon = React.memo(function TabIcon({
   activeBackground,
 }: TabIconProps) {
   const icon = TAB_ICONS[routeName];
+  // The pill opens out from the middle as its tab is chosen, on the UI thread:
+  // the screen behind is mounting at the same moment.
+  const progress = useDerivedValue(() =>
+    withTiming(focused ? 1 : 0, { duration: 200, reduceMotion: ReduceMotion.System }),
+  );
+  const pillStyle = useAnimatedStyle(() => ({
+    opacity: progress.get(),
+    transform: [{ scaleX: 0.6 + progress.get() * 0.4 }],
+  }));
 
   return (
-    <View
-      style={[styles.tabIcon, focused && { backgroundColor: activeBackground }]}
-    >
+    <View style={styles.tabIcon}>
+      <Animated.View
+        style={[styles.tabPill, { backgroundColor: activeBackground }, pillStyle]}
+      />
       <Ionicons
         name={focused ? icon.active : icon.inactive}
-        size={focused ? 22 : 21}
+        size={22}
         color={color}
       />
     </View>
@@ -168,15 +187,11 @@ function TabNavigator({
           backgroundColor: theme.tabBar,
           borderTopColor: theme.tabBarBorder,
           borderTopWidth: 1,
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
-          borderCurve: "continuous",
-          boxShadow: theme.cardShadow,
         },
         tabBarItemStyle: styles.tabItem,
         tabBarLabelStyle: {
-          fontSize: 11,
-          lineHeight: 15,
+          fontSize: 12,
+          lineHeight: 16,
           fontWeight: "700",
           marginTop: 2,
         },
@@ -242,9 +257,20 @@ const MemoTabNavigator = React.memo(TabNavigator);
 
 // A screen covered by another one stops re-rendering until it is shown again,
 // as the tabs already do. One object, so the options are not new each render.
-const MAIN_STACK_OPTIONS = { headerShown: false, freezeOnBlur: true } as const;
+const MAIN_STACK_OPTIONS = {
+  headerShown: false,
+  freezeOnBlur: true,
+  // iOS keeps its own push; Android slides in from the side like it.
+  animation: Platform.OS === "android" ? "slide_from_right" : "default",
+} as const;
 
-function MainNavigator({ initialTab }: { initialTab?: TabRouteName }) {
+// Memo: its parent re-renders on push, lock and sign-in state it does not
+// use, and every such render handed the tabs a new screen function.
+const MainNavigator = React.memo(function MainNavigator({
+  initialTab,
+}: {
+  initialTab?: TabRouteName;
+}) {
   const regionalCapabilities = useRegionalProductCapabilities();
   // The shop's settings, staff, history and plans are the owner's: for staff
   // these screens do not exist, so no link or push can open them either.
@@ -300,9 +326,10 @@ function MainNavigator({ initialTab }: { initialTab?: TabRouteName }) {
         component={NotificationSettingsScreen}
       />
       <Stack.Screen name="VideoLessons" component={VideoLessonsScreen} />
+      <Stack.Screen name="WebApp" component={WebAppScreen} />
     </Stack.Navigator>
   );
-}
+});
 
 function AuthNavigator() {
   return (
@@ -504,6 +531,8 @@ export function AppNavigator() {
           <MainNavigator
             initialTab={organizationSelectionReturnTab ?? undefined}
           />
+          {/* Quick voice action, over every screen of the shop. */}
+          {showPinGate ? null : <AiAssistantFab />}
           {showPinGate ? (
             <View
               pointerEvents="auto"
@@ -529,14 +558,18 @@ export function AppNavigator() {
 
 const styles = StyleSheet.create({
   tabItem: {
-    minHeight: 54,
-    borderRadius: 16,
+    minHeight: ms(49),
+    borderRadius: ms(16),
+    borderCurve: "continuous",
+  },
+  tabPill: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: ms(12),
     borderCurve: "continuous",
   },
   tabIcon: {
-    width: 42,
-    height: 32,
-    borderRadius: 12,
+    width: ms(43),
+    height: ms(30),
     alignItems: "center",
     justifyContent: "center",
   },

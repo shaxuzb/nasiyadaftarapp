@@ -1,9 +1,10 @@
 import { VideoLessonButton } from "../modules/video-lessons/components/VideoLessonEntry";
-import React, { memo, useCallback, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   Linking,
+  Platform,
   Pressable,
   Share,
   StyleSheet,
@@ -16,7 +17,7 @@ import {
 } from "react-native-safe-area-context";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useApp } from "../context/AppContext";
 import { useToast } from "../context/ToastContext";
 import { useConfirmDialog } from "../context/ConfirmDialogContext";
@@ -30,6 +31,11 @@ import type { Transaction } from "../modules/transactions/types";
 import { formatDateOnly } from "../i18n/calendarLabels";
 import { todayDateOnly } from "../utils/dateOnly";
 import { findNextDue, unpaidDebts } from "../modules/transactions/utils/dueDate";
+import { computeCustomerInsight } from "../modules/clients/utils/customerInsight";
+import { isCustomerBlacklisted } from "../modules/clients/utils/blacklist";
+import { CustomerInsightRow } from "../modules/clients/components/CustomerInsightRow";
+import { AiActionCard } from "../modules/ai-assistant/backend/AiActionCard";
+import { useAiAvailability } from "../modules/ai-assistant/backend/useAiAvailability";
 import { useOrganizationRole } from "../modules/organization/hooks/useOrganizationRole";
 import { useOrganizationAccess } from "../modules/organization/hooks/useOrganizationAccess";
 import { ReadOnlyBanner } from "../modules/organization/components/ReadOnlyBanner";
@@ -39,6 +45,7 @@ import { useTheme } from "../hooks/useTheme";
 import { useThemeContext } from "../context/ThemeContext";
 import { floatingActionElevation } from "../theme/floatingAction";
 import { SavedDataNotice } from "../modules/offline/components/SavedDataNotice";
+import { onCustomersRemoved } from "../modules/offline/state/removedCustomers";
 import { requireServer } from "../modules/offline/state/connectionNotice";
 import { useMoney } from "../modules/currency/hooks/useMoney";
 import {
@@ -47,6 +54,7 @@ import {
   useTranslation,
   type TranslateKey,
 } from "../i18n";
+import { ms } from "../theme/scale";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type Route = RouteProp<RootStackParamList, "CustomerDetail">;
@@ -102,12 +110,14 @@ export function CustomerDetailScreen() {
   const deletePending = useRef(false);
 
   const { txs, totalDebt, totalPaid } = useMemo(() => {
-    // Not yet sent first (newest written first), then by date.
+    // Not yet sent first (newest written first), then by day, and within a
+    // day the last written first, whether or not its time is known.
     const txs = [...(history.data ?? [])].sort(
       (a, b) =>
         Number(Boolean(b.pendingSync)) - Number(Boolean(a.pendingSync)) ||
         (a.pendingSync ? a.id - b.id : 0) ||
-        (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0) || b.id - a.id,
+        b.date.slice(0, 10).localeCompare(a.date.slice(0, 10)) ||
+        b.id - a.id,
     );
     let totalDebt = 0;
     let totalPaid = 0;
@@ -138,6 +148,21 @@ export function CustomerDetailScreen() {
     if (navigation.canGoBack()) navigation.goBack();
     else navigation.navigate("MainTabs");
   }
+
+  // Removed on another phone while open here: said once, and the page closes.
+  const leaveRemoved = useRef(() => undefined as void);
+  leaveRemoved.current = () => {
+    if (deletePending.current) return;
+    showToast(t("customers.removedElsewhere"), "info");
+    goBack();
+  };
+  useEffect(
+    () =>
+      onCustomersRemoved((ids) => {
+        if (ids.includes(resolvedId)) leaveRemoved.current();
+      }),
+    [resolvedId],
+  );
 
   async function openContact(whatsApp = false) {
     if (!customer) return;
@@ -272,6 +297,18 @@ export function CustomerDetailScreen() {
   const nextDue = useMemo(
     () => ((balance ?? 0) > 0 ? findNextDue(txs, todayDateOnly()) : null),
     [balance, txs],
+  );
+  // How reliable the customer is, from the same history (worked out on the
+  // phone, so it shows offline too).
+  const customerBlacklisted = customer ? isCustomerBlacklisted(customer) : false;
+  // The backend's analysis where it is on; the phone's own summary otherwise.
+  const { clientAnalysis } = useAiAvailability();
+  const insight = useMemo(
+    () =>
+      history.data
+        ? computeCustomerInsight(txs, todayDateOnly(), customerBlacklisted)
+        : null,
+    [customerBlacklisted, history.data, txs],
   );
   const renderTransaction = useCallback(
     ({ item }: { item: Transaction }) => (
@@ -430,7 +467,8 @@ export function CustomerDetailScreen() {
         initialNumToRender={12}
         maxToRenderPerBatch={10}
         windowSize={7}
-        removeClippedSubviews
+        // Android only: on iOS a frozen screen comes back with its rows clipped.
+        removeClippedSubviews={Platform.OS === "android"}
         refreshing={detail.isRefetching || history.isRefetching}
         onRefresh={() => {
           void detail.refetch();
@@ -585,6 +623,30 @@ export function CustomerDetailScreen() {
                 </View>
               ))}
             </View>
+            {clientAnalysis && resolvedId > 0 ? (
+              <AiActionCard
+                title={t("ai.analysis.title")}
+                hint={t("ai.analysis.clientHint")}
+                style={styles.insight}
+                onPress={() =>
+                  openSheet("debtAnalysis", {
+                    target: { kind: "client", id: resolvedId, name: displayName, phone: customer.phone },
+                  })
+                }
+              />
+            ) : insight ? (
+              <CustomerInsightRow
+                insight={insight}
+                style={styles.insight}
+                onPress={() =>
+                  openSheet("customerInsight", {
+                    insight,
+                    customerName: displayName,
+                    balance,
+                  })
+                }
+              />
+            ) : null}
             {nextDue ? <NextDueCard due={nextDue} theme={theme} styles={styles} /> : null}
             {detail.isError && (
               <Pressable
@@ -950,14 +1012,14 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.surface },
     header: {
-      minHeight: 52,
-      paddingHorizontal: 8,
+      minHeight: ms(47),
+      paddingHorizontal: ms(7),
       flexDirection: "row",
       alignItems: "center",
     },
     headerButton: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
     },
@@ -965,37 +1027,37 @@ const createStyles = (theme: AppTheme) =>
       flex: 1,
       color: theme.textMuted,
       textAlign: "center",
-      fontSize: 16,
+      fontSize: ms(16),
     },
     centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-    list: { paddingHorizontal: 16, paddingBottom: 96, flexGrow: 1 },
+    list: { paddingHorizontal: ms(14), paddingBottom: ms(84), flexGrow: 1 },
     identity: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      paddingTop: 12,
-      paddingBottom: 12,
+      gap: ms(11),
+      paddingTop: ms(11),
+      paddingBottom: ms(11),
     },
     avatar: {
-      width: 62,
-      height: 62,
-      borderRadius: 31,
+      width: ms(58),
+      height: ms(58),
+      borderRadius: ms(31),
       backgroundColor: theme.primaryLight,
       alignItems: "center",
       justifyContent: "center",
     },
-    initials: { color: theme.primary, fontSize: 24, fontWeight: "700" },
-    identityText: { flex: 1, minWidth: 0, gap: 4 },
+    initials: { color: theme.primary, fontSize: ms(24), fontWeight: "700" },
+    identityText: { flex: 1, minWidth: 0, gap: ms(4) },
     name: {
       color: theme.text,
-      fontSize: 23,
-      lineHeight: 29,
+      fontSize: ms(23),
+      lineHeight: ms(29),
       fontWeight: "800",
       letterSpacing: -0.5,
     },
     phone: {
       color: theme.textSecondary,
-      fontSize: 14,
+      fontSize: ms(14),
       fontVariant: ["tabular-nums"],
     },
     phoneMissing: { color: theme.textMuted },
@@ -1003,44 +1065,45 @@ const createStyles = (theme: AppTheme) =>
       flexDirection: "row",
       alignItems: "center",
       alignSelf: "flex-start",
-      gap: 4,
-      marginTop: 2,
-      paddingVertical: 2,
+      gap: ms(4),
+      marginTop: ms(2),
+      paddingVertical: ms(2),
     },
     phoneActionText: {
       color: theme.primary,
-      fontSize: 11,
+      fontSize: ms(13),
       fontWeight: "600",
     },
     badge: {
-      paddingHorizontal: 9,
-      paddingVertical: 5,
+      paddingHorizontal: ms(8),
+      paddingVertical: ms(5),
       borderRadius: 999,
       maxWidth: 85,
     },
-    badgeText: { fontSize: 11, fontWeight: "700" },
+    badgeText: { fontSize: ms(12), fontWeight: "700" },
     note: {
       color: theme.textSecondary,
-      fontSize: 13,
-      lineHeight: 19,
-      paddingBottom: 16,
+      fontSize: ms(13),
+      lineHeight: ms(19),
+      paddingBottom: ms(14),
     },
     stats: {
       flexDirection: "row",
-      paddingVertical: 10,
+      paddingVertical: ms(9),
       borderTopWidth: StyleSheet.hairlineWidth,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderColor: theme.tabBarBorder,
     },
-    stat: { flex: 1, minWidth: 0, gap: 6, paddingHorizontal: 8 },
+    stat: { flex: 1, minWidth: 0, gap: ms(6), paddingHorizontal: ms(7) },
+    insight: { marginTop: ms(9) },
     statBorder: {
       borderLeftWidth: StyleSheet.hairlineWidth,
       borderLeftColor: theme.tabBarBorder,
     },
-    statLabel: { color: theme.textSecondary, fontSize: 12, lineHeight: 17 },
+    statLabel: { color: theme.textSecondary, fontSize: ms(13), lineHeight: ms(18) },
     statAmount: {
       color: theme.text,
-      fontSize: 15,
+      fontSize: ms(15),
       fontWeight: "800",
       fontVariant: ["tabular-nums"],
     },
@@ -1048,9 +1111,9 @@ const createStyles = (theme: AppTheme) =>
       alignSelf: "flex-start",
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 8,
-      paddingVertical: 3,
+      gap: ms(4),
+      paddingHorizontal: ms(7),
+      paddingVertical: ms(3),
       borderRadius: 999,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.debtColor,
@@ -1060,95 +1123,95 @@ const createStyles = (theme: AppTheme) =>
     blacklistBadgeText: {
       flexShrink: 1,
       color: theme.dangerColor,
-      fontSize: 10,
-      lineHeight: 13,
+      fontSize: ms(12),
+      lineHeight: ms(16),
       fontWeight: "700",
     },
-    tools: { paddingTop: 16, gap: 12 },
-    transactionActions: { flexDirection: "row", gap: 10 },
+    tools: { paddingTop: ms(14), gap: ms(11) },
+    transactionActions: { flexDirection: "row", gap: ms(9) },
     transactionAction: {
       flex: 1,
-      minHeight: 44,
-      borderRadius: 12,
+      minHeight: ms(43),
+      borderRadius: ms(14),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
+      gap: ms(6),
     },
-    transactionLabel: { fontSize: 13, fontWeight: "700" },
-    filters: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    transactionLabel: { fontSize: ms(15), fontWeight: "700" },
+    filters: { flexDirection: "row", flexWrap: "wrap", gap: ms(7) },
     filter: {
-      paddingHorizontal: 12,
-      minHeight: 36,
+      paddingHorizontal: ms(11),
+      minHeight: ms(36),
       justifyContent: "center",
       borderRadius: 999,
       backgroundColor: theme.inputBackground,
     },
     filterActive: { backgroundColor: theme.primaryLight },
-    filterText: { color: theme.textSecondary, fontSize: 12, fontWeight: "600" },
+    filterText: { color: theme.textSecondary, fontSize: ms(14), fontWeight: "600" },
     section: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 9,
-      paddingVertical: 18,
+      gap: ms(8),
+      paddingVertical: ms(16),
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.tabBarBorder,
     },
     sectionTitle: {
       flex: 1,
       color: theme.text,
-      fontSize: 17,
+      fontSize: ms(17),
       fontWeight: "700",
     },
     clearFilter: {
-      minWidth: 44,
-      minHeight: 44,
+      minWidth: ms(41),
+      minHeight: ms(42),
       alignItems: "center",
       justifyContent: "center",
     },
     txRow: {
-      minHeight: 66,
-      paddingVertical: 12,
+      minHeight: ms(59),
+      paddingVertical: ms(11),
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      gap: ms(7),
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.tabBarBorder,
     },
-    txCopy: { flex: 1, minWidth: 0, gap: 3 },
-    txDate: { color: theme.textSecondary, fontSize: 13, lineHeight: 18 },
-    txLabel: { color: theme.textSecondary, fontSize: 13, lineHeight: 18 },
-    txDue: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
-    readOnlyBanner: { marginHorizontal: 0, marginTop: 4, marginBottom: 12 },
+    txCopy: { flex: 1, minWidth: 0, gap: ms(3) },
+    txDate: { color: theme.textSecondary, fontSize: ms(14), lineHeight: ms(19) },
+    txLabel: { color: theme.text, fontSize: ms(15), lineHeight: ms(20) },
+    txDue: { flexDirection: "row", alignItems: "center", gap: ms(4), marginTop: ms(2) },
+    readOnlyBanner: { marginHorizontal: 0, marginTop: ms(4), marginBottom: ms(11) },
     dueCard: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      marginTop: 12,
-      padding: 12,
-      borderRadius: 16,
+      gap: ms(11),
+      marginTop: ms(11),
+      padding: ms(11),
+      borderRadius: ms(16),
       borderWidth: 1,
       backgroundColor: theme.surface,
     },
-    dueIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-    dueCopy: { flex: 1, minWidth: 0, gap: 1 },
-    dueTitle: { color: theme.textSecondary, fontSize: 12, lineHeight: 16 },
-    dueDay: { color: theme.text, fontSize: 16, lineHeight: 21, fontWeight: "800" },
-    dueAmount: { color: theme.textSecondary, fontSize: 12, lineHeight: 16 },
-    dueChip: { flexShrink: 0, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
-    dueChipText: { fontSize: 12, fontWeight: "800" },
-    txDueText: { flexShrink: 1, color: theme.textMuted, fontSize: 12, lineHeight: 16, fontWeight: "600" },
+    dueIcon: { width: ms(38), height: ms(38), borderRadius: ms(12), alignItems: "center", justifyContent: "center" },
+    dueCopy: { flex: 1, minWidth: 0, gap: ms(1) },
+    dueTitle: { color: theme.textSecondary, fontSize: ms(13), lineHeight: ms(17) },
+    dueDay: { color: theme.text, fontSize: ms(16), lineHeight: ms(21), fontWeight: "800" },
+    dueAmount: { color: theme.textSecondary, fontSize: ms(13), lineHeight: ms(17) },
+    dueChip: { flexShrink: 0, paddingHorizontal: ms(9), paddingVertical: ms(5), borderRadius: 999 },
+    dueChipText: { fontSize: ms(12), fontWeight: "800" },
+    txDueText: { flexShrink: 1, color: theme.textMuted, fontSize: ms(12), lineHeight: ms(16), fontWeight: "600" },
     txAmount: {
       maxWidth: "52%",
-      fontSize: 16,
+      fontSize: ms(16),
       fontWeight: "700",
       fontVariant: ["tabular-nums"],
     },
     footer: {
       flexDirection: "row",
-      paddingHorizontal: 4,
-      paddingTop: 8,
-      paddingBottom: 4,
+      paddingHorizontal: ms(4),
+      paddingTop: ms(7),
+      paddingBottom: ms(4),
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.tabBarBorder,
       backgroundColor: theme.surface,
@@ -1156,34 +1219,34 @@ const createStyles = (theme: AppTheme) =>
     footerAction: {
       flex: 1,
       minWidth: 0,
-      minHeight: 56,
+      minHeight: ms(50),
       alignItems: "center",
       justifyContent: "center",
-      gap: 5,
-      paddingHorizontal: 2,
+      gap: ms(5),
+      paddingHorizontal: ms(2),
     },
     footerLabel: {
       color: theme.textSecondary,
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: ms(12),
+      lineHeight: ms(16),
       textAlign: "center",
     },
-    savedNotice: { marginBottom: 12 },
+    savedNotice: { marginBottom: ms(11) },
     floatingActionButton: {
       position: "absolute",
       right: 18,
       bottom: 78,
-      width: 60,
-      height: 60,
-      borderRadius: 30,
+      width: ms(56),
+      height: ms(56),
+      borderRadius: ms(30),
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
       zIndex: 10,
     },
-    error: { paddingVertical: 12 },
-    errorText: { color: theme.dangerColor, fontSize: 13 },
-    loading: { marginVertical: 40 },
+    error: { paddingVertical: ms(11) },
+    errorText: { color: theme.dangerColor, fontSize: ms(13) },
+    loading: { marginVertical: ms(35) },
     pressed: { opacity: 0.65 },
     disabled: { opacity: 0.5 },
   });

@@ -12,6 +12,7 @@ import type { AppTheme } from "../../../types";
 import { getPriceDiscount } from "../utils/discount";
 import type { SubscriptionPlanPeriod } from "../utils/planPeriods";
 import { DiscountBadge, OldPrice } from "./PriceDiscount";
+import { ms } from "../../../theme/scale";
 
 interface Props {
   periods: readonly SubscriptionPlanPeriod[];
@@ -101,7 +102,7 @@ const createStyles = (theme: AppTheme) =>
     tile: {
       flex: 1,
       minWidth: 0,
-      gap: 2,
+      gap: ms(2),
       paddingHorizontal: spacing.sm,
       paddingVertical: spacing.sm,
       borderRadius: radius.md,
@@ -117,7 +118,7 @@ const createStyles = (theme: AppTheme) =>
       flexDirection: "row",
       alignItems: "center",
       flexWrap: "wrap",
-      gap: 4,
+      gap: ms(4),
     },
     months: {
       ...typography.label,
@@ -125,7 +126,7 @@ const createStyles = (theme: AppTheme) =>
       fontWeight: "800",
     },
     monthsSelected: { color: theme.primary },
-    oldPriceSlot: { minHeight: 16, justifyContent: "center" },
+    oldPriceSlot: { minHeight: ms(16), justifyContent: "center" },
     price: {
       ...typography.bodySmall,
       color: theme.text,

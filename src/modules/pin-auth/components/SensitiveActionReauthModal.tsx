@@ -7,13 +7,14 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useTheme } from "../../../hooks/useTheme";
 import { useDismissOnAppLock } from "../hooks/useDismissOnAppLock";
 import { radius, spacing, typography } from "../../../theme";
 import type { AppTheme } from "../../../types";
 import { useTranslation } from "../../../i18n";
+import { ms } from "../../../theme/scale";
 
 export interface SensitiveActionReauthModalProps {
   visible: boolean;
@@ -159,9 +160,9 @@ const createStyles = (theme: AppTheme) =>
       boxShadow: theme.cardShadow,
     },
     iconWrap: {
-      width: 48,
-      height: 48,
-      borderRadius: 16,
+      width: ms(45),
+      height: ms(45),
+      borderRadius: ms(16),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.primaryLight,
@@ -170,7 +171,7 @@ const createStyles = (theme: AppTheme) =>
     title: { ...typography.headingMedium, color: theme.text },
     description: { ...typography.bodySmall, color: theme.textSecondary },
     biometricButton: {
-      minHeight: 48,
+      minHeight: ms(43),
       marginTop: spacing.xs,
       borderRadius: radius.md,
       borderWidth: 1,
@@ -185,28 +186,28 @@ const createStyles = (theme: AppTheme) =>
     pinField: { gap: spacing.xs, marginTop: spacing.xs },
     pinLabel: { ...typography.labelSmall, color: theme.textSecondary },
     pinInput: {
-      minHeight: 50,
+      minHeight: ms(45),
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.inputBackground,
       color: theme.text,
-      fontSize: 22,
+      fontSize: ms(22),
       letterSpacing: 12,
       textAlign: "center",
       paddingHorizontal: spacing.md,
     },
     error: { ...typography.caption, color: theme.dangerColor },
     confirmButton: {
-      minHeight: 48,
+      minHeight: ms(43),
       borderRadius: radius.md,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
       marginTop: spacing.xs,
     },
     confirmText: { ...typography.label, color: "#FFFFFF", fontWeight: "800" },
-    cancelButton: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+    cancelButton: { minHeight: ms(42), alignItems: "center", justifyContent: "center" },
     cancelText: { ...typography.label, color: theme.textSecondary },
     pressed: { opacity: 0.72 },
     disabled: { opacity: 0.5 },

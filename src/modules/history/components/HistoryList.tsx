@@ -9,13 +9,14 @@ import {
   Text,
   View,
 } from "react-native";
-import type { Ionicons } from "@expo/vector-icons";
+import type Ionicons from "@expo/vector-icons/Ionicons";
 
 import { EmptyState } from "../../../components/EmptyState";
 import { useTheme } from "../../../hooks/useTheme";
 import { getLocalizedApiErrorMessage, useTranslation } from "../../../i18n";
 import { spacing, typography } from "../../../theme";
 import type { AppTheme } from "../../../types";
+import { ms } from "../../../theme/scale";
 
 interface HistoryListProps<T> {
   rows: T[];
@@ -128,7 +129,7 @@ const createStyles = (theme: AppTheme) =>
     more: { marginVertical: spacing.md },
     center: {
       flex: 1,
-      minHeight: 240,
+      minHeight: ms(216),
       alignItems: "center",
       justifyContent: "center",
       gap: spacing.sm,
@@ -136,12 +137,12 @@ const createStyles = (theme: AppTheme) =>
     },
     message: { ...typography.bodyMedium, color: theme.textSecondary, textAlign: "center" },
     retry: {
-      minHeight: 42,
+      minHeight: ms(42),
       paddingHorizontal: spacing.lg,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 12,
-      backgroundColor: theme.primary,
+      borderRadius: ms(12),
+      backgroundColor: theme.primaryFill,
     },
     retryText: { ...typography.bodySmall, color: theme.surface, fontWeight: "800" },
     pressed: { opacity: 0.72 },

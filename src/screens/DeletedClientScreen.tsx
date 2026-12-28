@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { type RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,6 +27,7 @@ import type { DeletedClientTransaction } from "../modules/history/utils/historyP
 import { radius, spacing, typography } from "../theme";
 import type { AppTheme, RootStackParamList } from "../types";
 import { getInitials } from "../utils";
+import { ms } from "../theme/scale";
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 type Styles = ReturnType<typeof createStyles>;
@@ -255,12 +256,12 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.background },
     header: {
-      minHeight: 56,
+      minHeight: ms(50),
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: spacing.sm,
     },
-    back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    back: { width: ms(41), height: ms(41), alignItems: "center", justifyContent: "center" },
     title: { flex: 1, textAlign: "center", ...typography.headingLarge, color: theme.text },
     list: { paddingHorizontal: spacing.md },
     top: { gap: spacing.md, paddingBottom: spacing.sm },
@@ -272,30 +273,30 @@ const createStyles = (theme: AppTheme) =>
       borderRadius: radius.md,
       backgroundColor: theme.inputBackground,
     },
-    noticeText: { flex: 1, color: theme.textSecondary, fontSize: 13, lineHeight: 18 },
+    noticeText: { flex: 1, color: theme.textSecondary, fontSize: ms(13), lineHeight: ms(18) },
     profile: { flexDirection: "row", alignItems: "center", gap: spacing.md },
     avatar: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
+      width: ms(53),
+      height: ms(53),
+      borderRadius: ms(28),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.inputBackground,
     },
-    initials: { color: theme.textMuted, fontWeight: "800", fontSize: 19 },
-    profileCopy: { flex: 1, minWidth: 0, gap: 2 },
-    name: { color: theme.text, fontSize: 18, lineHeight: 24, fontWeight: "800" },
-    phone: { color: theme.textSecondary, fontSize: 14 },
+    initials: { color: theme.textMuted, fontWeight: "800", fontSize: ms(19) },
+    profileCopy: { flex: 1, minWidth: 0, gap: ms(2) },
+    name: { color: theme.text, fontSize: ms(18), lineHeight: ms(24), fontWeight: "800" },
+    phone: { color: theme.textSecondary, fontSize: ms(14) },
     balanceCard: {
       padding: spacing.md,
       borderRadius: radius.lg,
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.surface,
-      gap: 4,
+      gap: ms(4),
     },
-    balanceLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: "600" },
-    balanceValue: { fontSize: 24, fontWeight: "800" },
+    balanceLabel: { color: theme.textSecondary, fontSize: ms(13), fontWeight: "600" },
+    balanceValue: { fontSize: ms(24), fontWeight: "800" },
     totals: {
       flexDirection: "row",
       marginTop: spacing.sm,
@@ -303,10 +304,10 @@ const createStyles = (theme: AppTheme) =>
       borderTopWidth: 1,
       borderTopColor: theme.border,
     },
-    total: { flex: 1, gap: 2 },
+    total: { flex: 1, gap: ms(2) },
     totalDivider: { width: 1, marginHorizontal: spacing.sm, backgroundColor: theme.border },
-    totalLabel: { color: theme.textMuted, fontSize: 12 },
-    totalValue: { fontSize: 14, fontWeight: "800" },
+    totalLabel: { color: theme.textMuted, fontSize: ms(12) },
+    totalValue: { fontSize: ms(14), fontWeight: "800" },
     facts: {
       borderRadius: radius.lg,
       borderWidth: 1,
@@ -315,29 +316,29 @@ const createStyles = (theme: AppTheme) =>
       paddingHorizontal: spacing.md,
     },
     fact: {
-      minHeight: 48,
+      minHeight: ms(43),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
       paddingVertical: spacing.sm,
     },
     factBorder: { borderTopWidth: 1, borderTopColor: theme.border },
-    factLabel: { color: theme.textSecondary, fontSize: 13 },
+    factLabel: { color: theme.textSecondary, fontSize: ms(13) },
     factValue: {
       flex: 1,
       textAlign: "right",
       color: theme.text,
-      fontSize: 13,
+      fontSize: ms(13),
       fontWeight: "700",
     },
     section: {
       marginTop: spacing.sm,
       color: theme.text,
-      fontSize: 15,
+      fontSize: ms(15),
       fontWeight: "800",
     },
     txRow: {
-      minHeight: 64,
+      minHeight: ms(58),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
@@ -345,11 +346,11 @@ const createStyles = (theme: AppTheme) =>
       borderBottomWidth: 1,
       borderBottomColor: theme.border,
     },
-    txCopy: { flex: 1, minWidth: 0, gap: 2 },
-    txDate: { color: theme.textSecondary, fontSize: 13, lineHeight: 18 },
-    txNote: { color: theme.text, fontSize: 14, lineHeight: 19 },
-    txDue: { color: theme.textMuted, fontSize: 12, fontWeight: "600" },
-    txAmount: { fontSize: 15, fontWeight: "800", maxWidth: "45%" },
+    txCopy: { flex: 1, minWidth: 0, gap: ms(2) },
+    txDate: { color: theme.textSecondary, fontSize: ms(13), lineHeight: ms(18) },
+    txNote: { color: theme.text, fontSize: ms(14), lineHeight: ms(19) },
+    txDue: { color: theme.textMuted, fontSize: ms(12), fontWeight: "600" },
+    txAmount: { fontSize: ms(15), fontWeight: "800", maxWidth: "45%" },
     center: {
       flex: 1,
       alignItems: "center",
@@ -359,12 +360,12 @@ const createStyles = (theme: AppTheme) =>
     },
     message: { ...typography.bodyMedium, color: theme.textSecondary, textAlign: "center" },
     retry: {
-      minHeight: 42,
+      minHeight: ms(42),
       paddingHorizontal: spacing.lg,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 12,
-      backgroundColor: theme.primary,
+      borderRadius: ms(12),
+      backgroundColor: theme.primaryFill,
     },
     retryText: { ...typography.bodySmall, color: theme.surface, fontWeight: "800" },
     pressed: { opacity: 0.72 },

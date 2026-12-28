@@ -36,4 +36,9 @@ export interface ClientTransactionCreateRequest {
   dueDate?: string;
   /** Written once by the phone: the server never records the same uuid twice. */
   uuid?: string;
+  /**
+   * "Paid off what is left", said to the AI assistant: the balance it saw. The
+   * server writes nothing (409 BALANCE_CHANGED) if the balance is no longer it.
+   */
+  expectedBalance?: number;
 }

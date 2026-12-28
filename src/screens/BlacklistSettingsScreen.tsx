@@ -12,7 +12,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { PrimaryButton } from "../components/PrimaryButton";
@@ -38,6 +38,7 @@ import {
   KeyboardAvoidingView,
 } from "react-native-keyboard-controller";
 import { getLocalizedApiErrorMessage, useTranslation } from "../i18n";
+import { ms } from "../theme/scale";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 export function BlacklistSettingsScreen() {
@@ -89,7 +90,7 @@ export function BlacklistSettingsScreen() {
             title={t("organization.blacklistDisabledTitle")}
             description={t("organization.blacklistDisabledDescription")} />
           <Pressable accessibilityRole="button" onPress={() => setBuyOpen(true)}
-            style={[styles.lockedAction, { backgroundColor: theme.primary }]}>
+            style={[styles.lockedAction, { backgroundColor: theme.primaryFill }]}>
             <Text style={styles.lockedActionText}>{t("organization.blacklistBuyPlan")}</Text>
           </Pressable>
         </View>
@@ -236,19 +237,19 @@ export function BlacklistSettingsScreen() {
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     lockedContent: { flex: 1, paddingHorizontal: spacing.md, gap: spacing.md },
-    lockedAction: { minHeight: 48, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+    lockedAction: { minHeight: ms(43), borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
     lockedActionText: { color: "#FFFFFF", fontWeight: "700" },
     safe: { flex: 1, backgroundColor: theme.background },
     flex: { flex: 1 },
     header: {
-      minHeight: 54,
+      minHeight: ms(49),
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: spacing.sm,
     },
     headerButton: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
     },
@@ -263,27 +264,27 @@ const createStyles = (theme: AppTheme) =>
     content: { padding: spacing.md, gap: spacing.md },
     hero: {
       flexDirection: "row",
-      gap: 12,
-      padding: 14,
+      gap: ms(11),
+      padding: ms(12),
       borderRadius: radius.lg,
       backgroundColor: theme.surface,
       borderWidth: 1,
       borderColor: theme.border,
     },
     heroIcon: {
-      width: 46,
-      height: 46,
-      borderRadius: 15,
+      width: ms(43),
+      height: ms(43),
+      borderRadius: ms(15),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.inputBackground,
     },
-    heroCopy: { flex: 1, gap: 3 },
+    heroCopy: { flex: 1, gap: ms(3) },
     heroTitle: { ...typography.headingSmall, color: theme.text },
     description: { ...typography.bodySmall, color: theme.textSecondary },
     card: {
       gap: spacing.sm,
-      padding: 14,
+      padding: ms(12),
       borderRadius: radius.lg,
       backgroundColor: theme.surface,
       borderWidth: 1,
@@ -291,7 +292,7 @@ const createStyles = (theme: AppTheme) =>
     },
     label: { ...typography.label, color: theme.text },
     field: {
-      minHeight: 58,
+      minHeight: ms(52),
       flexDirection: "row",
       alignItems: "center",
       borderWidth: 1,
@@ -302,11 +303,11 @@ const createStyles = (theme: AppTheme) =>
     fieldError: { borderColor: theme.dangerColor },
     fieldFocused: { borderColor: theme.primary, borderWidth: 1.5 },
     loadingField: {
-      minHeight: 58,
+      minHeight: ms(52),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
-      paddingHorizontal: 14,
+      paddingHorizontal: ms(12),
       borderWidth: 1,
       borderColor: theme.border,
       borderRadius: radius.md,
@@ -314,13 +315,13 @@ const createStyles = (theme: AppTheme) =>
     },
     input: {
       flex: 1,
-      paddingHorizontal: 14,
+      paddingHorizontal: ms(12),
       color: theme.text,
-      fontSize: 22,
+      fontSize: ms(22),
       fontWeight: "700",
     },
     suffix: {
-      paddingHorizontal: 14,
+      paddingHorizontal: ms(12),
       borderLeftWidth: 1,
       borderLeftColor: theme.border,
       ...typography.label,
@@ -330,15 +331,15 @@ const createStyles = (theme: AppTheme) =>
     error: { ...typography.caption, color: theme.dangerColor },
     warning: {
       flexDirection: "row",
-      gap: 8,
-      padding: 12,
+      gap: ms(7),
+      padding: ms(11),
       borderRadius: radius.md,
       backgroundColor: theme.inputBackground,
     },
     warningText: { flex: 1, ...typography.caption, color: theme.textSecondary },
     footer: {
       padding: spacing.md,
-      paddingTop: 12,
+      paddingTop: ms(11),
       borderTopWidth: 1,
       borderTopColor: theme.border,
       backgroundColor: theme.surface,

@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -20,10 +21,9 @@ import {
   sendDebtSms,
 } from "../services/clientSmsService";
 import type {
-  PagedResult,
   SmsHistoryFilters,
-  SmsRecipient,
   SmsRecipientFilters,
+  SmsRecipientsPage,
 } from "../types";
 import { markRecipientsSentToday } from "../utils/recipientSelection";
 import { getClientSmsCapabilities } from "../utils/smsPermissions";
@@ -79,10 +79,18 @@ export function useAutoReminderSettings() {
   });
 }
 
+const AUTO_REMINDER_UPDATE_KEY = ["client-sms", "auto-reminder", "update"] as const;
+
+/** Two cards write the same settings: one waits for the other, or it would send back old values. */
+export function useIsSavingAutoReminder() {
+  return useIsMutating({ mutationKey: AUTO_REMINDER_UPDATE_KEY }) > 0;
+}
+
 export function useUpdateAutoReminderSettings() {
   const queryClient = useQueryClient();
   const { scope } = useSmsScope();
   return useMutation({
+    mutationKey: AUTO_REMINDER_UPDATE_KEY,
     mutationFn: updateAutoReminderSettings,
     onSuccess: () => queryClient.invalidateQueries({
       queryKey: queryKeys.clientSmsAutoReminder(scope),
@@ -148,7 +156,7 @@ export function useSendDebtSms() {
     mutationFn: sendDebtSms,
     onSuccess: (result, clientId) => {
       // A queued SMS is not sent: don't mark it as delivered in the cache.
-      if (["sent", "success"].includes(result.status.toLowerCase())) queryClient.setQueriesData<PagedResult<SmsRecipient>>(
+      if (["sent", "success"].includes(result.status.toLowerCase())) queryClient.setQueriesData<SmsRecipientsPage>(
         { queryKey: queryKeys.clientSmsRecipientsRoot(scope) },
         (page) =>
           page && {

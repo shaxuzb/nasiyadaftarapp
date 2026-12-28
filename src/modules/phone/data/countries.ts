@@ -1,20 +1,33 @@
-import countryNames from "i18n-iso-countries";
-import en from "i18n-iso-countries/langs/en.json";
-import ru from "i18n-iso-countries/langs/ru.json";
-import uz from "i18n-iso-countries/langs/uz.json";
-import kk from "i18n-iso-countries/langs/kk.json";
-import ky from "i18n-iso-countries/langs/ky.json";
-import tg from "i18n-iso-countries/langs/tg.json";
-import tk from "i18n-iso-countries/langs/tk.json";
-import tr from "i18n-iso-countries/langs/tr.json";
+import countryNames, { type LocaleData } from "i18n-iso-countries";
 import { getCountries, getCountryCallingCode, type CountryCode } from "libphonenumber-js";
 
 import type { Locale } from "../../../i18n/types";
 import { flagOf } from "../utils/phoneNumber";
 import { localeTag } from "../../../i18n/formatters";
 
-// The app's languages (English also for searching, "Uzbekistan").
-for (const names of [en, ru, uz, kk, ky, tg, tk, tr]) countryNames.registerLocale(names);
+// The app's languages (English also for searching, "Uzbekistan"). Each list of
+// names is read the first time it is needed, not as the app starts.
+/* eslint-disable @typescript-eslint/no-require-imports */
+const NAME_LISTS: Readonly<Record<Locale, () => LocaleData>> = {
+  en: () => require("i18n-iso-countries/langs/en.json"),
+  ru: () => require("i18n-iso-countries/langs/ru.json"),
+  uz: () => require("i18n-iso-countries/langs/uz.json"),
+  kk: () => require("i18n-iso-countries/langs/kk.json"),
+  ky: () => require("i18n-iso-countries/langs/ky.json"),
+  tg: () => require("i18n-iso-countries/langs/tg.json"),
+  tk: () => require("i18n-iso-countries/langs/tk.json"),
+  tr: () => require("i18n-iso-countries/langs/tr.json"),
+};
+/* eslint-enable @typescript-eslint/no-require-imports */
+const registered = new Set<Locale>();
+
+function ensureNames(locale: Locale) {
+  for (const language of [locale, "en"] as const) {
+    if (registered.has(language) || !NAME_LISTS[language]) continue;
+    countryNames.registerLocale(NAME_LISTS[language]());
+    registered.add(language);
+  }
+}
 
 export interface PhoneCountry {
   code: CountryCode;
@@ -35,6 +48,7 @@ export const POPULAR_PHONE_COUNTRIES: readonly CountryCode[] = [
 const cache = new Map<Locale, readonly PhoneCountry[]>();
 
 export function getCountryName(code: CountryCode, locale: Locale): string {
+  ensureNames(locale);
   return countryNames.getName(code, locale) ?? countryNames.getName(code, "en") ?? code;
 }
 

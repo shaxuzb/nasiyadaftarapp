@@ -65,6 +65,14 @@ const REVIEWED = {
       "config and no Linking listener, so no external URL is parsed. " +
       "RE-REVIEW THIS the moment deep links are added.",
   },
+  semver: {
+    scope: RUNTIME,
+    via: "react-native-reanimated, react-native-worklets",
+    note:
+      "react-native-worklets pins it and lists it as its own dependency. The " +
+      "advisory needs a crafted version range; these libraries only compare " +
+      "their own fixed version numbers, and the app passes nothing to it.",
+  },
   "@grpc/grpc-js": {
     scope: BUILD,
     via: "@react-native-firebase/app -> firebase -> @firebase/firestore",

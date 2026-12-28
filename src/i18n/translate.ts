@@ -5,13 +5,6 @@ import {
   TranslateParams,
   TranslationTree,
 } from "./types";
-import { enTranslations } from "./translations/en";
-import { kkTranslations } from "./translations/kk";
-import { kyTranslations } from "./translations/ky";
-import { ruTranslations } from "./translations/ru";
-import { tgTranslations } from "./translations/tg";
-import { tkTranslations } from "./translations/tk";
-import { trTranslations } from "./translations/tr";
 import { uzTranslations } from "./translations/uz";
 
 export type TranslateKey = DeepKeys<typeof uzTranslations>;
@@ -20,19 +13,36 @@ export type Translate = (
   params?: TranslateParams,
 ) => string;
 
-/** Every language, complete: each file is typed against the Uzbek one, so none can miss a key. */
-const DICTIONARIES: Readonly<Record<Locale, TranslationTree>> = {
-  uz: uzTranslations,
-  ru: ruTranslations,
-  en: enTranslations,
-  kk: kkTranslations,
-  tg: tgTranslations,
-  ky: kyTranslations,
-  tr: trTranslations,
-  tk: tkTranslations,
+/**
+ * Every language, complete: each file is typed against the Uzbek one, so none
+ * can miss a key. Uzbek is always loaded (it is the fallback); the others are
+ * read the first time they are chosen, so the app does not build all eight
+ * dictionaries as it starts.
+ */
+/* eslint-disable @typescript-eslint/no-require-imports */
+const LOADERS: Readonly<Record<Locale, () => TranslationTree>> = {
+  uz: () => uzTranslations,
+  ru: () => require("./translations/ru").ruTranslations,
+  en: () => require("./translations/en").enTranslations,
+  kk: () => require("./translations/kk").kkTranslations,
+  tg: () => require("./translations/tg").tgTranslations,
+  ky: () => require("./translations/ky").kyTranslations,
+  tr: () => require("./translations/tr").trTranslations,
+  tk: () => require("./translations/tk").tkTranslations,
 };
+/* eslint-enable @typescript-eslint/no-require-imports */
+const loaded = new Map<Locale, TranslationTree>();
 
-export const SUPPORTED_LOCALES = Object.keys(DICTIONARIES) as readonly Locale[];
+function dictionaryFor(locale: Locale): TranslationTree {
+  let dictionary = loaded.get(locale);
+  if (!dictionary) {
+    dictionary = LOADERS[locale]?.() ?? uzTranslations;
+    loaded.set(locale, dictionary);
+  }
+  return dictionary;
+}
+
+export const SUPPORTED_LOCALES = Object.keys(LOADERS) as readonly Locale[];
 
 export function isSupportedLocale(value: unknown): value is Locale {
   return (
@@ -60,7 +70,7 @@ function interpolate(template: string, params?: TranslateParams): string {
 }
 
 export function createTranslator(locale: Locale): Translate {
-  const dictionary = DICTIONARIES[locale] ?? uzTranslations;
+  const dictionary = isSupportedLocale(locale) ? dictionaryFor(locale) : uzTranslations;
 
   return (key, params) => {
     const value =

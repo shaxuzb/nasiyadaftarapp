@@ -9,6 +9,7 @@ import {
   View,
   Text,
   FlatList,
+  Platform,
   StyleSheet,
   TouchableOpacity,
   Pressable,
@@ -22,7 +23,7 @@ import {
 } from "react-native-safe-area-context";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
@@ -88,14 +89,16 @@ import { RenewalReminderBanner } from "../modules/subscription/components/Renewa
 import { useUnreadPushNotificationCount } from "../modules/push/hooks/usePushQueries";
 import { useContactPicker } from "../modules/clients/hooks/useContactPicker";
 import { SavedDataNotice } from "../modules/offline/components/SavedDataNotice";
+import { UnsentRecordsBanner } from "../modules/offline/components/UnsentRecordsBanner";
 import { requireInternet } from "../modules/offline/state/connectionNotice";
+import { ms } from "../theme/scale";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 // Rendered between every row. Building the full themed stylesheet here would
 // repeat that work once per gap, and the only value it needs is a fixed height.
 const listStyles = StyleSheet.create({
-  separator: { height: 12 },
+  separator: { height: ms(12) },
 });
 
 function ListSeparator() {
@@ -561,6 +564,8 @@ export function CustomersScreen() {
           </View>
         </View>
 
+        {/* Writes the phone still holds: never out of sight until the server has them. */}
+        <UnsentRecordsBanner />
         <ReadOnlyBanner />
         <RenewalReminderBanner />
         <PendingPaymentBanner />
@@ -578,7 +583,10 @@ export function CustomersScreen() {
           initialNumToRender={10}
           maxToRenderPerBatch={8}
           windowSize={5}
-          removeClippedSubviews
+          // Android only. On iOS a list hidden while its tab is frozen (or under
+          // the PIN screen) clips every row as off-screen and never puts them
+          // back: "83 ta mijoz" over an empty page until the app is reopened.
+          removeClippedSubviews={Platform.OS === "android"}
           scrollIndicatorInsets={{ top: 2 }}
           ListEmptyComponent={
             listError && listData.length === 0 ? (
@@ -893,47 +901,47 @@ const createStyles = (theme: AppTheme) =>
     },
     mainKeyboardWrap: { flex: 1 },
     header: {
-      paddingHorizontal: 16,
-      paddingTop: 12,
-      paddingBottom: 5,
-      gap: 16,
+      paddingHorizontal: ms(14),
+      paddingTop: ms(11),
+      paddingBottom: ms(5),
+      gap: ms(14),
     },
     headerTop: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
-      gap: 16,
+      gap: ms(14),
     },
     headerActions: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      gap: ms(7),
     },
     proButton: {
-      minWidth: 64,
-      height: 36,
+      minWidth: ms(60),
+      height: ms(34),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 4,
-      paddingHorizontal: 9,
-      borderRadius: 12,
+      gap: ms(4),
+      paddingHorizontal: ms(8),
+      borderRadius: ms(12),
       borderWidth: 1,
       borderColor: `${theme.primary}55`,
       backgroundColor: theme.primaryLight,
     },
     proButtonText: {
       color: theme.primary,
-      fontSize: 11,
-      lineHeight: 14,
+      fontSize: ms(12),
+      lineHeight: ms(16),
       fontWeight: "900",
       letterSpacing: 0.4,
     },
     // The quick menu: organization, language, currency. Same size as the bell.
     quickMenuBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: ms(41),
+      height: ms(41),
+      borderRadius: ms(22),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.surface,
@@ -944,28 +952,28 @@ const createStyles = (theme: AppTheme) =>
       flex: 1,
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
+      gap: ms(9),
     },
     addFab: {
       position: "absolute",
       right: 16,
       bottom: 16,
-      width: 62,
-      height: 62,
-      borderRadius: 31,
+      width: ms(58),
+      height: ms(58),
+      borderRadius: ms(31),
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
       zIndex: 10,
     },
-    addFabIcon: { marginLeft: 3 },
+    addFabIcon: { marginLeft: ms(3) },
     addFabPressed: { opacity: 0.85, transform: [{ scale: 0.96 }] },
     // Same size as the bell beside it.
-    videoLessonBtn: { width: 44, height: 44 },
+    videoLessonBtn: { width: ms(41), height: ms(41) },
     notificationBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: ms(41),
+      height: ms(41),
+      borderRadius: ms(22),
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.surface,
@@ -976,90 +984,90 @@ const createStyles = (theme: AppTheme) =>
       position: "absolute",
       top: -3,
       right: -3,
-      minWidth: 18,
-      height: 18,
-      paddingHorizontal: 4,
+      minWidth: ms(18),
+      height: ms(18),
+      paddingHorizontal: ms(4),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 9,
-      backgroundColor: theme.dangerColor,
+      borderRadius: ms(9),
+      backgroundColor: theme.dangerFill,
       borderWidth: 2,
       borderColor: theme.background,
     },
     notificationBadgeText: {
       color: "#FFFFFF",
-      fontSize: 9,
-      lineHeight: 11,
+      fontSize: ms(9),
+      lineHeight: ms(11),
       fontWeight: "800",
     },
     searchWrap: {},
     searchMeta: {
-      minHeight: 30,
+      minHeight: ms(30),
       flexDirection: "row",
       alignItems: "center",
-      marginTop: -8,
+      marginTop: -ms(7),
     },
-    offlineChip: { alignSelf: "center", flexShrink: 1, marginLeft: 8 },
+    offlineChip: { alignSelf: "center", flexShrink: 1, marginLeft: ms(7) },
     customerCount: {
       flex: 1,
       color: theme.textMuted,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: ms(12),
+      lineHeight: ms(17),
       fontWeight: "600",
     },
     list: {
-      paddingHorizontal: 16,
-      paddingTop: 5,
+      paddingHorizontal: ms(14),
+      paddingTop: ms(5),
       // The add button's height and margins, so the last card is not under it.
-      paddingBottom: 96,
+      paddingBottom: ms(84),
       flexGrow: 1,
     },
     sheetBackground: {
       backgroundColor: theme.surface,
-      borderRadius: 26,
+      borderRadius: ms(26),
       borderCurve: "continuous",
     },
     sheetHandle: {
-      width: 42,
+      width: ms(39),
       height: 4,
       borderRadius: 2,
       backgroundColor: theme.textMuted,
     },
     sheetContent: {
-      paddingHorizontal: 16,
+      paddingHorizontal: ms(14),
       paddingTop: 0,
-      gap: 18,
+      gap: ms(16),
       backgroundColor: theme.surface,
     },
     sheetHeader: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 11,
+      gap: ms(10),
     },
     sheetTitle: {
       flex: 1,
       color: theme.text,
-      fontSize: 19,
-      lineHeight: 25,
+      fontSize: ms(19),
+      lineHeight: ms(25),
       fontWeight: "800",
       letterSpacing: -0.3,
     },
     sheetCloseButton: {
-      width: 44,
-      height: 44,
-      marginRight: -8,
+      width: ms(41),
+      height: ms(41),
+      marginRight: -ms(7),
       alignItems: "center",
       justifyContent: "center",
     },
     contactPickerButton: {
-      width: 44,
-      height: 44,
-      marginRight: -8,
+      width: ms(41),
+      height: ms(41),
+      marginRight: -ms(7),
       alignItems: "center",
       justifyContent: "center",
     },
     sheetFields: {
-      gap: 16,
+      gap: ms(14),
     },
     balanceLabelRow: {
       flexDirection: "row",
@@ -1072,51 +1080,51 @@ const createStyles = (theme: AppTheme) =>
     // share its line instead of adding one of its own.
     balanceLabel: {
       flexShrink: 1,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: ms(13),
+      lineHeight: ms(18),
       fontWeight: "700",
       letterSpacing: 0.2,
       color: theme.textSecondary,
     },
     directionToggle: {
       flexDirection: "row",
-      padding: 2,
+      padding: ms(2),
       borderRadius: radius.full,
       backgroundColor: theme.inputBackground,
     },
     directionOption: {
-      minHeight: 26,
+      minHeight: ms(26),
       justifyContent: "center",
-      paddingHorizontal: 12,
+      paddingHorizontal: ms(11),
       borderRadius: radius.full,
     },
     directionText: {
-      fontSize: 12,
+      fontSize: ms(12),
       fontWeight: "700",
       color: theme.textSecondary,
     },
     dateChip: {
       maxWidth: 150,
-      minHeight: 32,
+      minHeight: ms(32),
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      marginRight: -6,
-      paddingHorizontal: 10,
+      gap: ms(4),
+      marginRight: -ms(6),
+      paddingHorizontal: ms(9),
       borderRadius: radius.full,
       backgroundColor: theme.primaryLight,
     },
     dateChipPressed: { opacity: 0.72 },
     dateChipText: {
       flexShrink: 1,
-      fontSize: 12,
+      fontSize: ms(12),
       fontWeight: "700",
       color: theme.primary,
     },
     sheetSaveButton: {
-      minHeight: 50,
-      borderRadius: 13,
-      backgroundColor: theme.primary,
+      minHeight: ms(45),
+      borderRadius: ms(13),
+      backgroundColor: theme.primaryFill,
       boxShadow: theme.cardShadow,
     },
   });

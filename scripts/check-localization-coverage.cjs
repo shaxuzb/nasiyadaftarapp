@@ -30,7 +30,12 @@ assert.match(
 const app = JSON.parse(read("app.json")).expo;
 assert.deepEqual(app.locales, { uz: "./locales/uz.json", ru: "./locales/ru.json" });
 assert.equal(app.ios.infoPlist.CFBundleAllowMixedLocalizations, true);
-const PERMISSIONS = ["NSContactsUsageDescription", "NSCameraUsageDescription", "NSFaceIDUsageDescription"];
+const PERMISSIONS = [
+  "NSContactsUsageDescription",
+  "NSCameraUsageDescription",
+  "NSFaceIDUsageDescription",
+  "NSMicrophoneUsageDescription",
+];
 for (const file of ["locales/uz.json", "locales/ru.json"]) {
   // Under "ios" only: written for Android too, they have no default-language
   // string there and lint stops the release build (ExtraTranslation).

@@ -1,13 +1,15 @@
 import React from "react";
 import { View, StyleSheet } from "react-native";
+import { Pulse } from "./motion";
 import { useTheme } from "../hooks/useTheme";
-import { radius, spacing } from "../theme";
+import { radius } from "../theme";
+import { ms } from "../theme/scale";
 
 export function CustomerCardSkeleton() {
   const theme = useTheme();
 
   return (
-    <View
+    <Pulse
       style={[
         styles.card,
         { backgroundColor: theme.surface, borderColor: theme.border },
@@ -36,15 +38,7 @@ export function CustomerCardSkeleton() {
           />
         </View>
       </View>
-      {/* <View style={[styles.footer, { borderTopColor: theme.border }]}>
-        <View
-          style={[styles.btn, { backgroundColor: theme.inputBackground }]}
-        />
-        <View
-          style={[styles.btn, { backgroundColor: theme.inputBackground }]}
-        />
-      </View> */}
-    </View>
+    </Pulse>
   );
 }
 
@@ -52,34 +46,24 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
     borderRadius: radius.lg,
-    marginBottom: spacing.sm,
+    marginBottom: ms(11),
     overflow: "hidden",
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    padding: spacing.md,
+    paddingHorizontal: ms(11),
+    paddingVertical: ms(12),
   },
   avatar: {
-    width: 44,
-    height: 44,
+    width: ms(43),
+    height: ms(43),
     borderRadius: radius.full,
-    marginRight: spacing.md,
+    marginRight: ms(11),
   },
   info: { flex: 1 },
   line: {
-    height: 12,
-    borderRadius: 6,
-  },
-  footer: {
-    flexDirection: "row",
-    borderTopWidth: 1,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  btn: {
-    flex: 1,
-    height: 34,
-    borderRadius: radius.md,
+    height: ms(12),
+    borderRadius: ms(6),
   },
 });

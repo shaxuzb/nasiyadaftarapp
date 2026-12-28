@@ -1,12 +1,13 @@
 import React, { useCallback, useMemo } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useConfirmDialog } from "../../../context/ConfirmDialogContext";
 import { useTheme } from "../../../hooks/useTheme";
 import { useTranslation } from "../../../i18n";
 import type { AppTheme } from "../../../types";
 import { useOrganizationRole } from "../hooks/useOrganizationRole";
+import { ms } from "../../../theme/scale";
 
 /** Explains, in a few lines, whose shop this is and what staff can do in it. */
 export function useStaffInfo() {
@@ -61,16 +62,16 @@ const createStyles = (theme: AppTheme) =>
     badge: {
       flexShrink: 1,
       maxWidth: 140,
-      height: 36,
+      height: ms(34),
       flexDirection: "row",
       alignItems: "center",
-      gap: 5,
-      paddingHorizontal: 10,
-      borderRadius: 12,
+      gap: ms(5),
+      paddingHorizontal: ms(9),
+      borderRadius: ms(12),
       borderWidth: 1,
       borderColor: `${theme.primary}55`,
       backgroundColor: theme.primaryLight,
     },
-    text: { flexShrink: 1, color: theme.primary, fontSize: 12, fontWeight: "800" },
+    text: { flexShrink: 1, color: theme.primary, fontSize: ms(12), fontWeight: "800" },
     pressed: { opacity: 0.72 },
   });

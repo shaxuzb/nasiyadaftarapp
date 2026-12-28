@@ -6,7 +6,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   BottomSheetBackdrop,
   BottomSheetBackdropProps,
@@ -22,6 +22,7 @@ import { palette, radius, spacing, typography } from "../../../theme";
 import { AppTheme } from "../../../types";
 import { AvailableAppUpdate } from "../types/appUpdate.types";
 import { useSheetFrameStyle } from "../../../hooks/useSheetFrameStyle";
+import { ms } from "../../../theme/scale";
 
 interface AppUpdateBottomSheetProps {
   update: AvailableAppUpdate;
@@ -250,7 +251,7 @@ const createStyles = (theme: AppTheme, isIOS: boolean) =>
       justifyContent: "center",
       borderRadius: isIOS ? 21 : 18,
       borderCurve: "continuous",
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
       boxShadow: theme.cardShadow,
     },
     introContent: {
@@ -260,7 +261,7 @@ const createStyles = (theme: AppTheme, isIOS: boolean) =>
       gap: spacing.xs,
     },
     badge: {
-      minHeight: 28,
+      minHeight: ms(28),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.xs,
@@ -284,7 +285,7 @@ const createStyles = (theme: AppTheme, isIOS: boolean) =>
       textAlign: isIOS ? "center" : "left",
     },
     versionCard: {
-      minHeight: 82,
+      minHeight: ms(74),
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,

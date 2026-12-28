@@ -11,7 +11,7 @@ import {
 import { isServerUnreachable } from "../utils/savedData";
 import { chunkOperations, planPushResults } from "./syncParsing";
 import { fetchChanges, pushOperations } from "./syncService";
-import type { OutboxOperation } from "./syncTypes";
+import type { ChangesPage, OutboxOperation } from "./syncTypes";
 
 /**
  * One round with the server: the queued writes first (in order, 100 at a
@@ -21,7 +21,13 @@ import type { OutboxOperation } from "./syncTypes";
 
 export type SyncOutcome =
   /** Done: every reply came back. */
-  | { kind: "done"; pushed: boolean; clientsMapped: boolean }
+  | {
+      kind: "done";
+      pushed: boolean;
+      clientsMapped: boolean;
+      /** The changes were asked for and are all in. */
+      pulled: boolean;
+    }
   /** The server could not be reached: try again later, nothing lost. */
   | { kind: "unreachable" }
   /** The session has ended: the queue waits for the same user to sign in. */
@@ -35,6 +41,8 @@ export interface SyncContext {
   deviceId: string | null | undefined;
   /** Also pull the organization's changes (not only push the queue). */
   pull: boolean;
+  /** Told of each page once it is in the phone's copy. `everything`: a load from the start. */
+  onChanges?: (page: ChangesPage, everything: boolean) => void;
 }
 
 const status = (error: unknown) =>
@@ -117,6 +125,7 @@ async function pushBatch(context: SyncContext, batch: OutboxOperation[]): Promis
 async function sync(context: SyncContext): Promise<SyncOutcome> {
   let pushed = false;
   let clientsMapped = false;
+  let pulled = false;
   try {
     const pending = await getPendingOperations(context.userId);
     for (const batch of chunkOperations(pending)) {
@@ -128,7 +137,8 @@ async function sync(context: SyncContext): Promise<SyncOutcome> {
 
     if (context.pull) {
       try {
-        await pullChanges(context.organizationId);
+        await pullChanges(context.organizationId, context.onChanges);
+        pulled = true;
       } catch (error) {
         // The queue went: that is what matters. Changes that the server
         // refused to give now (an error, not an outage) come next time.
@@ -136,7 +146,7 @@ async function sync(context: SyncContext): Promise<SyncOutcome> {
         if (__DEV__) console.warn("Offline changes could not be read", error);
       }
     }
-    return { kind: "done", pushed, clientsMapped };
+    return { kind: "done", pushed, clientsMapped, pulled };
   } catch (error) {
     if (status(error) === 401) return { kind: "unauthorized" };
     if (isServerUnreachable(error) || (error as { name?: unknown } | null)?.name === "OFFLINE_MUTATION") {
@@ -147,8 +157,9 @@ async function sync(context: SyncContext): Promise<SyncOutcome> {
   }
 }
 
-async function pullChanges(organizationId: number): Promise<void> {
+async function pullChanges(organizationId: number, onChanges: SyncContext["onChanges"]): Promise<void> {
   let cursor = await getSyncCursor(organizationId);
+  let everything = cursor === null;
   let restarted = false;
   for (;;) {
     let page;
@@ -161,11 +172,13 @@ async function pullChanges(organizationId: number): Promise<void> {
         restarted = true;
         await clearScope(organizationId);
         cursor = null;
+        everything = true;
         continue;
       }
       throw error;
     }
     await applyChangesPage(organizationId, page);
+    onChanges?.(page, everything);
     if (!page.hasMore || !page.cursor || page.cursor === cursor) return;
     cursor = page.cursor;
     // Lets the screen draw between pages of a long first load.

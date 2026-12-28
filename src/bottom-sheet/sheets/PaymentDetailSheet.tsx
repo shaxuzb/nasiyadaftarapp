@@ -7,7 +7,7 @@ import {
   View,
 } from "react-native";
 import { BottomSheetScrollView, BottomSheetView } from "@gorhom/bottom-sheet";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import type { SheetRenderProps } from "../types";
 import { useConfirmDialog } from "../../context/ConfirmDialogContext";
@@ -21,6 +21,7 @@ import { radius, spacing, typography } from "../../theme";
 import type { AppTheme } from "../../types";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { navigationRef } from "../../navigation/navigationRef";
+import { ms } from "../../theme/scale";
 
 export function PaymentDetailSheet({
   props,
@@ -131,7 +132,7 @@ export function PaymentDetailSheet({
   const canBuyAgain =
     (order.status === "expired" || order.status === "cancelled" || order.status === "failed") &&
     navigationRef.isReady() &&
-    navigationRef.getRootState().routeNames.includes("Subscription");
+    navigationRef.getRootState()?.routeNames.includes("Subscription") === true;
 
   return (
     <BottomSheetScrollView
@@ -275,7 +276,7 @@ const createStyles = (theme: AppTheme) =>
       textAlign: "center",
     },
     loading: {
-      minHeight: 220,
+      minHeight: ms(198),
       padding: spacing.lg,
       alignItems: "center",
       justifyContent: "center",
@@ -288,9 +289,9 @@ const createStyles = (theme: AppTheme) =>
     },
     actions: { gap: spacing.sm },
     primaryButton: {
-      minHeight: 50,
+      minHeight: ms(45),
       borderRadius: radius.md,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.primaryFill,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
@@ -303,7 +304,7 @@ const createStyles = (theme: AppTheme) =>
       fontWeight: "800",
     },
     secondaryButton: {
-      minHeight: 48,
+      minHeight: ms(43),
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: theme.border,
@@ -320,7 +321,7 @@ const createStyles = (theme: AppTheme) =>
       fontWeight: "700",
     },
     dangerButton: {
-      minHeight: 46,
+      minHeight: ms(42),
       borderRadius: radius.md,
       alignItems: "center",
       justifyContent: "center",

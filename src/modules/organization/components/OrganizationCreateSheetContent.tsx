@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -26,6 +26,7 @@ import { OrganizationRequest } from "../types";
 import { OfferConsent } from "./OfferConsent";
 import { AppTheme } from "../../../types";
 import { useTranslation } from "../../../i18n";
+import { ms } from "../../../theme/scale";
 
 const KeyboardBottomSheetScrollView =
   BottomSheetScrollView as unknown as React.ComponentType<ScrollViewProps>;
@@ -206,53 +207,53 @@ const createStyles = (theme: AppTheme) =>
     keyboardWrap: { flex: 1 },
     keyboardScroll: { flex: 1 },
     content: {
-      paddingHorizontal: 16,
-      paddingTop: 4,
-      paddingBottom: 28,
+      paddingHorizontal: ms(14),
+      paddingTop: ms(4),
+      paddingBottom: ms(25),
       gap: 0,
     },
     header: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      marginBottom: 10,
+      gap: ms(9),
+      marginBottom: ms(9),
     },
     headerIcon: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 15,
+      borderRadius: ms(15),
       backgroundColor: theme.primaryLight,
     },
-    headerCopy: { minWidth: 0, flex: 1, gap: 2 },
+    headerCopy: { minWidth: 0, flex: 1, gap: ms(2) },
     title: {
       color: theme.text,
-      fontSize: 18,
-      lineHeight: 24,
+      fontSize: ms(18),
+      lineHeight: ms(24),
       fontWeight: "800",
     },
-    description: { color: theme.textSecondary, fontSize: 12, lineHeight: 17 },
+    description: { color: theme.textSecondary, fontSize: ms(12), lineHeight: ms(17) },
     closeButton: {
-      width: 44,
-      height: 44,
+      width: ms(41),
+      height: ms(41),
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 14,
+      borderRadius: ms(14),
       backgroundColor: theme.inputBackground,
     },
-    noteInput: { minHeight: 72, paddingTop: 10, textAlignVertical: "top" },
-    actions: { gap: 8, marginTop: 4 },
-    requiredHint: { color: theme.textMuted, fontSize: 11, lineHeight: 16 },
+    noteInput: { minHeight: ms(65), paddingTop: ms(9), textAlignVertical: "top" },
+    actions: { gap: ms(7), marginTop: ms(4) },
+    requiredHint: { color: theme.textMuted, fontSize: ms(12), lineHeight: ms(16) },
     cancelButton: {
-      minHeight: 44,
+      minHeight: ms(42),
       alignItems: "center",
       justifyContent: "center",
     },
     cancelText: {
       color: theme.textMuted,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: ms(13),
+      lineHeight: ms(18),
       fontWeight: "700",
     },
   });

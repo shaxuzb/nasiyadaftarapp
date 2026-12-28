@@ -1,0 +1,9 @@
+{
+  "platforms": ["android", "apple"],
+  "android": {
+    "modules": ["com.rbsx.appicon.AppIconModule"]
+  },
+  "apple": {
+    "modules": ["AppIconModule"]
+  }
+}

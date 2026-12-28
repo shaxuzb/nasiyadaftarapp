@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme } from "../../../hooks/useTheme";
 import { useAuth } from "../../../context/AuthContext";
 import { useCurrentSubscription } from "../../subscription/hooks/useSubscription";
@@ -8,8 +8,9 @@ import { normalizePlanCode } from "../../subscription/utils/upgradeOptions";
 import { SubscriptionUpgradeModal } from "../../subscription/components/SubscriptionUpgradeModal";
 import { useToast } from "../../../context/ToastContext";
 import { useTranslation } from "../../../i18n";
-import { useAutoReminderSettings, useUpdateAutoReminderSettings } from "../hooks/useClientSms";
+import { useAutoReminderSettings, useIsSavingAutoReminder, useUpdateAutoReminderSettings } from "../hooks/useClientSms";
 import { useMoney } from "../../currency/hooks/useMoney";
+import { ms } from "../../../theme/scale";
 
 /** No second settings screen: this card belongs to the existing SMS settings flow. */
 export function AutoReminderCard() {
@@ -20,6 +21,7 @@ export function AutoReminderCard() {
   const { showToast } = useToast();
   const query = useAutoReminderSettings();
   const update = useUpdateAutoReminderSettings();
+  const saving = useIsSavingAutoReminder();
   const settings = query.data;
   const { user } = useAuth();
   const subscriptionQuery = useCurrentSubscription();
@@ -31,12 +33,17 @@ export function AutoReminderCard() {
   const [balance, setBalance] = useState("");
   const [expanded, setExpanded] = useState(false);
 
+  // On the values, not the object: the debt-closed SMS saves the same settings,
+  // and that must not wipe what is being typed here.
+  const savedEnabled = settings?.enabled;
+  const savedDays = settings?.intervalDays;
+  const savedBalance = settings?.minBalance;
   useEffect(() => {
-    if (!settings) return;
-    setEnabled(settings.enabled);
-    setDays(String(settings.intervalDays));
-    setBalance(String(settings.minBalance));
-  }, [settings]);
+    if (savedEnabled === undefined) return;
+    setEnabled(savedEnabled);
+    setDays(String(savedDays));
+    setBalance(String(savedBalance));
+  }, [savedBalance, savedDays, savedEnabled]);
 
   const numericDays = Number(days.trim());
   const numericBalance = Number(balance.trim());
@@ -47,10 +54,10 @@ export function AutoReminderCard() {
   const changed = Boolean(settings) && (
     enabled !== settings!.enabled || numericDays !== settings!.intervalDays || numericBalance !== settings!.minBalance
   );
-  const busy = query.isPending || update.isPending;
+  const busy = query.isPending || saving;
 
   const save = async () => {
-    if (!premium || !settings?.available || !valid || update.isPending) {
+    if (!premium || !settings?.available || !valid || saving) {
       showToast(t("smsSettings.autoReminderValidation"), "error");
       return;
     }
@@ -85,7 +92,7 @@ export function AutoReminderCard() {
       {(!subscription && subscriptionQuery.isPending) ? <ActivityIndicator color={theme.primary} /> : !premium ? (
         <View style={styles.upgrade}>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{t("smsSettings.autoReminderPremiumHint")}</Text>
-          <Pressable accessibilityRole="button" onPress={() => setBuyOpen(true)} style={[styles.button, { backgroundColor: theme.primary }]}>
+          <Pressable accessibilityRole="button" onPress={() => setBuyOpen(true)} style={[styles.button, { backgroundColor: theme.primaryFill }]}>
             <Text style={styles.buttonText}>{t("smsSettings.autoReminderBuyPremium")}</Text>
           </Pressable>
         </View>
@@ -96,7 +103,7 @@ export function AutoReminderCard() {
               {t("smsSettings.autoReminderEnabled")}
             </Text>
             <Switch accessibilityLabel={t("smsSettings.autoReminderEnabled")} disabled={busy}
-              value={enabled} onValueChange={setEnabled} trackColor={{ true: theme.primary }} />
+              value={enabled} onValueChange={setEnabled} trackColor={{ true: theme.primaryFill }} />
           </View>
         ) : null}
       {query.isPending ? <ActivityIndicator color={theme.primary} /> :
@@ -131,8 +138,8 @@ export function AutoReminderCard() {
                   style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.inputBackground }]} />
               </View>
             </View>
-            <Pressable accessibilityRole="button" disabled={!valid || !changed || update.isPending}
-              onPress={() => void save()} style={[styles.button, { backgroundColor: theme.primary, opacity: valid && changed && !update.isPending ? 1 : 0.45 }]}>
+            <Pressable accessibilityRole="button" disabled={!valid || !changed || saving}
+              onPress={() => void save()} style={[styles.button, { backgroundColor: theme.primaryFill, opacity: valid && changed && !saving ? 1 : 0.45 }]}>
               {update.isPending ? <ActivityIndicator color="#FFFFFF" size="small" /> :
                 <Text style={styles.buttonText}>{t("smsSettings.autoReminderSave")}</Text>}
             </Pressable>
@@ -146,23 +153,23 @@ export function AutoReminderCard() {
   );
 }
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 14 },
-  heading: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  icon: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  headingCopy: { flex: 1, gap: 4 },
-  title: { fontSize: 15, fontWeight: "800" },
-  subtitle: { fontSize: 12, lineHeight: 18 },
-  form: { gap: 12 },
-  upgrade: { gap: 12, paddingTop: 8 },
-  switchRow: { minHeight: 40, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  summary: { fontSize: 13, fontWeight: "600" },
-  inputs: { flexDirection: "row", gap: 12 },
-  field: { flex: 1, gap: 5, minWidth: 0 },
-  label: { fontSize: 12, fontWeight: "600" },
-  input: { minHeight: 44, borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 },
-  hint: { fontSize: 11 },
-  button: { minHeight: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  buttonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
-  locked: { padding: 12, borderRadius: 10, fontSize: 13 },
-  retry: { gap: 8, paddingVertical: 8 },
+  card: { borderWidth: 1, borderRadius: ms(18), padding: ms(14), gap: ms(12) },
+  heading: { flexDirection: "row", gap: ms(11), alignItems: "flex-start" },
+  icon: { width: ms(39), height: ms(39), borderRadius: ms(14), alignItems: "center", justifyContent: "center" },
+  headingCopy: { flex: 1, gap: ms(4) },
+  title: { fontSize: ms(15), fontWeight: "800" },
+  subtitle: { fontSize: ms(12), lineHeight: ms(18) },
+  form: { gap: ms(11) },
+  upgrade: { gap: ms(11), paddingTop: ms(7) },
+  switchRow: { minHeight: ms(40), flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  summary: { fontSize: ms(13), fontWeight: "600" },
+  inputs: { flexDirection: "row", gap: ms(11) },
+  field: { flex: 1, gap: ms(5), minWidth: 0 },
+  label: { fontSize: ms(12), fontWeight: "600" },
+  input: { minHeight: ms(42), borderRadius: ms(10), borderWidth: 1, paddingHorizontal: ms(11), fontSize: ms(14) },
+  hint: { fontSize: ms(12) },
+  button: { minHeight: ms(42), borderRadius: ms(12), alignItems: "center", justifyContent: "center" },
+  buttonText: { color: "#FFFFFF", fontSize: ms(14), fontWeight: "700" },
+  locked: { padding: ms(11), borderRadius: ms(10), fontSize: ms(13) },
+  retry: { gap: ms(7), paddingVertical: ms(7) },
 });

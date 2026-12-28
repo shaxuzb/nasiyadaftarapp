@@ -54,7 +54,8 @@ export function useClientQueries(scope: QueryScope, enabled: boolean) {
     mutationFn: async (data: NewCustomerInput): Promise<Customer> => {
       // Made once and kept: the same customer is never created twice, whether
       // this request is repeated or the write goes to the queue below.
-      const uuid = Crypto.randomUUID();
+      // A customer described to the AI assistant comes with its own key.
+      const uuid = data.uuid ?? Crypto.randomUUID();
       const request = {
         fullName: data.fullName,
         phoneNumber: data.phone,
@@ -143,14 +144,19 @@ export function useClientQueries(scope: QueryScope, enabled: boolean) {
     [queryClient, scope],
   );
 
+  // On the stable mutateAsync, not the mutation: useMutation returns a new
+  // object every render, which made these, and with them the whole AppContext
+  // value, new on every refetch and re-rendered every useApp() screen.
+  const addCustomerAsync = addCustomerMutation.mutateAsync;
   const addCustomer = useCallback(
-    (data: NewCustomerInput) => addCustomerMutation.mutateAsync(data),
-    [addCustomerMutation],
+    (data: NewCustomerInput) => addCustomerAsync(data),
+    [addCustomerAsync],
   );
 
+  const deleteCustomerAsync = deleteCustomerMutation.mutateAsync;
   const deleteCustomer = useCallback(
-    (customerId: number) => deleteCustomerMutation.mutateAsync(customerId),
-    [deleteCustomerMutation],
+    (customerId: number) => deleteCustomerAsync(customerId),
+    [deleteCustomerAsync],
   );
 
   const clientsLoading = getQueryLoadingState(
